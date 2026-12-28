@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F6F3EF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kain">
+<meta name="referrer" content="no-referrer">
+<title>Kain</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"><div class="boot"><div class="boot-mark"></div></div></div>
+<div id="sheets"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="file-json" type="file" accept="application/json,.json" hidden>
+<input id="file-lab" type="file" accept="image/*,application/pdf,.pdf" hidden>
+<input id="file-photo" type="file" accept="image/*" capture="environment" hidden>
+<input id="file-pick" type="file" accept="image/*" hidden>
+<script defer src="js/core.js"></script>
+<script defer src="js/db.js"></script>
+<script defer src="js/calc.js"></script>
+<script defer src="js/guide.js"></script>
+<script defer src="js/health.js"></script>
+<script defer src="js/scan.js"></script>
+<script defer src="js/labs.js"></script>
+<script defer src="js/photo.js"></script>
+<script defer src="js/progress.js"></script>
+<script defer src="js/ui.js"></script>
+</body>
+</html>
