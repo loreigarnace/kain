@@ -82,7 +82,7 @@ function mealCard(k, m) {
     <div class="item" style="min-height:52px"><button class="grow row c-acc" style="font-weight:650;gap:8px" data-act="add" data-meal="${m[0]}"><span class="add">+</span>Add food</button>${list.length ? `<button class="link" data-act="meal-menu" data-meal="${m[0]}">More</button>` : (hasMeal(addDays(k, -1), m[0]) ? `<button class="link" data-act="copy-yday" data-meal="${m[0]}">Same as yesterday</button>` : '')}</div></div>`;
 }
 const hasMeal = (k, meal) => !!(D.days[k] && D.days[k].e.some(e => e.meal === meal));
-const portionText = e => { const q = e.q && e.q !== 1 ? rnd(e.q, 2) + ' × ' : ''; return e.lab && !/^1 g$|^100 g$/.test(e.lab) ? `${q}${e.lab} · ${fmt(e.g)} g` : `${fmt(e.g)} g`; };
+const portionText = e => { if (e.src === 'import') return 'Whole meal'; const q = e.q && e.q !== 1 ? rnd(e.q, 2) + ' × ' : ''; return e.lab && !/^1 g$|^100 g$/.test(e.lab) ? `${q}${e.lab} · ${fmt(e.g)} g` : `${fmt(e.g)} g`; };
 function waterCard(k) {
   const w = (D.days[k] || {}).w || 0, goal = S.goal.waterMl || 2000;
   return `<div class="sect"><span class="h2">Water</span><span class="sub num">${fmt(w)} / ${fmt(goal)} mL</span></div><div class="card"><div>${bar(w / goal, 'var(--wat)', true)}</div><div class="row mt12" style="gap:8px">${[250, 350, 500].map(v => `<button class="btn ghost small grow" data-act="water" data-ml="${v}">+${v}</button>`).join('')}<button class="btn ghost small" data-act="water-edit">Edit</button></div></div>`;
@@ -414,9 +414,9 @@ function pageMe() {
       ${row('fast-setup', 'Fasting timer', S.fast.on ? S.fast.hours + '-hour fast' : 'Off')}</div>
     <div class="sect"><span class="h2">Your data</span></div><div class="list">
       ${row('backup', 'Save a backup file', days == null ? 'Never saved. Your entries live only on this phone.' : days === 0 ? 'Saved today' : 'Last saved ' + days + ' day' + (days > 1 ? 's' : '') + ' ago')}
-      ${row('restore', 'Restore from a backup')}${row('csv', 'Export diary as a spreadsheet')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
+      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'From another tracker\'s export file')}${row('csv', 'Export diary as a spreadsheet')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
 }
-A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.csv = () => csvExport();
+A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.imp = () => $('#file-imp').click(); A['imp-unit'] = el => { Imp.lb = el.dataset.v === '1'; renderSheets(); }; A['imp-go'] = () => Imp.go(); A.csv = () => csvExport();
 A.about = () => openSheet({ id: 'about', title: 'About Kain', body: () => `<div class="card"><p class="sub">Kain is a free, personal food and energy tracker. Nothing you log leaves this phone unless you turn on a connection.</p></div><div class="sect"><span class="h2">Where the numbers come from</span></div><div class="card"><ul class="plain"><li>Generic foods: USDA FoodData Central (public domain).</li><li>Filipino dishes and other world dishes: worked out from usual recipes using those same ingredient values. They are marked as estimates.</li><li>Packaged foods and barcodes: Open Food Facts, an open database made by volunteers (Open Database License). Check odd-looking entries against the label.</li><li>Calories burned: your watch through Apple Health, or the Mifflin-St Jeor formula.</li><li>Limits and food guidance: WHO, Philippine FNRI and the condition guidelines named under each topic in Guide.</li><li>Food pictures: free-licence photos from Wikimedia Commons and Openverse, cropped square.</li></ul><button class="btn small mt16" data-act="credits"><span>Photo credits</span></button></div><div class="tiny mt16 center">Version ${VERSION}</div>` });
 A.credits = () => {
   ui.credits = ui.credits || null;
@@ -516,7 +516,7 @@ A['sheet-close'] = () => closeSheet();
 A.veil = (el, ev) => { if (ev.target === el) closeSheet(); };
 document.addEventListener('click', ev => { const el = ev.target.closest('[data-act]'); if (!el) return; const fn = A[el.dataset.act]; if (fn) fn(el, ev); });
 document.addEventListener('input', ev => { const el = ev.target.closest('[data-in]'); if (!el) return; const fn = IN[el.dataset.in]; if (fn) fn(el, ev); });
-document.addEventListener('change', ev => { const t = ev.target; if (t.id === 'file-json' && t.files[0]) { doRestore(t.files[0]).then(() => { S.onboarded = S.onboarded || false; render(); }); t.value = ''; } });
+document.addEventListener('change', ev => { const t = ev.target; if (t.id === 'file-imp' && t.files.length) { Imp.pick([...t.files]); t.value = ''; return; } if (t.id === 'file-json' && t.files[0]) { doRestore(t.files[0]).then(() => { S.onboarded = S.onboarded || false; render(); }); t.value = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (ui.day !== today() && Date.now() - (ui.hid || 0) > 3 * 36e5) { if (ui.sheets.some(s => ['water', 'weigh', 'mm', 'x', 'burn', 'whatif'].includes(s.id) || (s.id === 'food' && fs && fs.edit))) closeSheet(true); ui.day = today(); } if (!ui.sheets.length && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { Health.sync(true); render(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ui.hid = Date.now(); });
 setInterval(() => { if (S.fast.on && S.fast.start && ui.tab === 'today' && !ui.sheets.length && document.visibilityState === 'visible' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) render(); }, 60000);
