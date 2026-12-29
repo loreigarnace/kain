@@ -8,6 +8,7 @@ const kgTxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + wFmt(Math.abs(v), 2); //
 
 function render() {
   const app = $('#app'); if (!app) return;
+  if (typeof Tour !== 'undefined' && Tour.wantInstall()) { app.innerHTML = Tour.installHtml(); return; }
   if (!S.onboarded) { const o = $('.ob', app), top = o && o.classList.contains(Onb.at) ? o.scrollTop : 0; app.innerHTML = Onb.html(); if (top) $('.ob', app).scrollTop = top; return; }
   const page = $('.page', app), st = page && page.dataset.tab === ui.tab ? page.scrollTop : 0;
   const body = ui.tab === 'today' ? pageToday() : ui.tab === 'progress' ? Progress.page() : ui.tab === 'guide' ? pageGuide() : ui.tab === 'check' ? Check.page() : pageMe();
@@ -470,7 +471,7 @@ A.labs = () => Labs.list(); A['lab-add'] = () => Labs.open();
 /* ================= Me ================= */
 function pageMe() {
   const p = S.profile, kg = Calc.kg(), tg = Calc.target(), bmi = Calc.bmi(), mac = Calc.macros(), eta = Calc.etaWeeks();
-  const RI = { 'edit-goal': 'target', 'edit-macros': 'pie', 'edit-meals': 'rows', limits: 'gauge', 'edit-profile': 'ruler', weigh: 'scale', 'health-setup': 'watch', 'photo-setup': 'camera', 'fast-setup': 'timer', backup: 'save', restore: 'open', csv: 'file', about: 'heart', conditions: 'leaf', labs: 'flask', 'lab-add': 'flask', imp: 'inbox', units: 'ruler' };
+  const RI = { 'edit-goal': 'target', 'edit-macros': 'pie', 'edit-meals': 'rows', limits: 'gauge', 'edit-profile': 'ruler', weigh: 'scale', 'health-setup': 'watch', 'photo-setup': 'camera', 'fast-setup': 'timer', backup: 'save', restore: 'open', csv: 'file', about: 'heart', howto: 'sunrise', conditions: 'leaf', labs: 'flask', 'lab-add': 'flask', imp: 'inbox', units: 'ruler' };
   const row = (act, name, ds, extra) => `<button class="item" data-act="${act}" ${extra || ''}>${RI[act] ? `<span class="ico">${gi(RI[act])}</span>` : ''}<div class="grow"><div class="nm">${name}</div>${ds ? `<div class="ds">${ds}</div>` : ''}</div>${I.chev}</button>`;
   const days = S.backupAt ? Math.floor((Date.now() - S.backupAt) / 864e5) : null;
   return `<div class="title">${esc(p.name || 'Me')}</div>
@@ -489,7 +490,7 @@ function pageMe() {
       ${row('fast-setup', 'Fasting timer', S.fast.on ? S.fast.hours + '-hour fast' : 'Off')}</div>
     <div class="sect"><span class="h2">Your data</span></div><div class="list">
       ${row('backup', 'Save a backup file', days == null ? 'Never saved. Your entries live only on this phone.' : days === 0 ? 'Saved today' : 'Last saved ' + days + ' day' + (days > 1 ? 's' : '') + ' ago')}
-      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
+      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('howto', 'How to use Kain', 'A one-minute tour you tap through')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
 }
 A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.imp = () => Imp.intro(); A['imp-pick'] = () => $('#file-imp').click(); A['imp-unit'] = el => { Imp.lb = el.dataset.v === '1'; renderSheets(); }; A['imp-go'] = () => Imp.go(); A.csv = () => csvExport();
 A.sources = () => openSheet({ id: 'sources', title: 'Sources', full: true, body: () => { const all = Guide.sources(), by = {}; all.forEach(o => (by[o.body] = by[o.body] || []).push(o));
@@ -591,7 +592,7 @@ A['ob-mode'] = el => { S.goal.mode = el.dataset.m; render(); }; A['ob-rate'] = e
 A['ob-act'] = el => { S.profile.activity = +el.dataset.a; render(); };
 A['ob-target'] = () => { obTarget(); const bad = targetWrong(); if (bad) return toast(bad); saveS(); Onb.move(1); };
 A['ob-cond'] = el => { const id = el.dataset.id, i = S.conditions.indexOf(id); if (i >= 0) S.conditions.splice(i, 1); else S.conditions.push(id); render(); };
-A['ob-done'] = () => { S.onboarded = true; obMacro(); if (targetWrong() || S.goal.mode === 'keep') S.goal.targetKg = null; if (S.profile.kg) { D.weights = D.weights.filter(w => w.d !== today()).concat([{ d: today(), kg: S.profile.kg }]); saveK('weights'); } saveS(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); render(); };
+A['ob-done'] = () => { S.onboarded = true; obMacro(); if (targetWrong() || S.goal.mode === 'keep') S.goal.targetKg = null; if (S.profile.kg) { D.weights = D.weights.filter(w => w.d !== today()).concat([{ d: today(), kg: S.profile.kg }]); saveK('weights'); } saveS(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); render(); Tour.maybe(); };
 
 /* ================= wiring ================= */
 A['sheet-close'] = () => closeSheet();
@@ -607,6 +608,7 @@ setInterval(() => { if (S.fast.on && S.fast.start && ui.tab === 'today' && !ui.s
   loadS(); await loadD(); render();
   try { await DB.load(); } catch (e) { toast('Could not load the food list. Check your connection and reopen.'); }
   render(); if (topSheet()) renderSheets(true);
+  setTimeout(() => Tour.maybe(), 700);
   Health.sync(true);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const had = !!navigator.serviceWorker.controller; let reloaded = false;

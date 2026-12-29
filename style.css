@@ -386,3 +386,36 @@ a.item{text-decoration:none;color:inherit}
 .totop svg{width:21px;height:21px;fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .page[data-tab=today]~.totop{bottom:calc(var(--sb) * .55 + 166px)}
 @media (prefers-reduced-motion:reduce){.here,.totop{transition:none}}
+
+/* how-to: install steps and the tap-through tour */
+.ti h1{margin-top:22px}.ti-dots{display:flex;gap:5px}.ti-dots i{width:6px;height:6px;border-radius:50%;background:rgba(120,95,70,.2)}.ti-dots i.on{background:var(--acc);width:18px;border-radius:3px}
+.ti-stage{display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:150px}
+.ti-bar,.ti-top,.ti-menu,.ti-home{background:var(--card);border-radius:22px;box-shadow:var(--shadow)}
+.ti-bar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px}
+.ti-bar i{width:22px;height:22px;border-radius:7px;background:var(--soft)}
+.ti-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 12px 18px;font-size:14px;color:var(--ink2)}
+.ti-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-menu{padding:4px 0}.ti-row{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-size:15.5px;color:var(--ink3)}.ti-row+.ti-row{border-top:1px solid var(--line)}
+.ti-row.hot{color:var(--ink);font-weight:650;background:linear-gradient(180deg,#FFF3EA,#FDE7D9)}
+.ti svg{width:24px;height:24px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ti b.hot{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:linear-gradient(180deg,#FFF3EA,#FDE7D9);animation:trpulse 1.6s ease-in-out infinite}
+.ti b.hot.txt{width:auto;padding:0 16px;color:var(--acc-ink);font-size:15.5px}
+.ti-home{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:20px 18px;justify-items:center;align-items:start}
+.ti-home i{width:52px;height:52px;border-radius:15px;background:var(--soft)}
+.ti-home b.hot{width:auto;height:auto;background:none;font-size:11.5px;font-weight:600;gap:5px;animation:none}
+.ti-home b em{display:block;width:52px;height:52px;border-radius:15px;background:linear-gradient(180deg,#FF8A3D,#E94E12);animation:trpulse 1.6s ease-in-out infinite}
+#tour{position:fixed;inset:0;z-index:60}
+.tr-catch{position:absolute;inset:0}.tr-catch.dim{background:rgba(20,17,15,.62)}
+.tr-dim{position:absolute;inset:0;pointer-events:none;fill:rgba(20,17,15,.62)}
+.tr-hole{position:absolute;pointer-events:none;box-shadow:0 0 0 3px rgba(255,138,61,.95)}
+.tr-hole.tap{animation:trpulse 1.4s ease-in-out infinite}
+@keyframes trpulse{0%,100%{box-shadow:0 0 0 3px rgba(255,138,61,.95)}50%{box-shadow:0 0 0 10px rgba(255,138,61,.35)}}
+.ti b.hot,.ti-home b em{box-shadow:0 0 0 0 rgba(255,138,61,.6)}
+@keyframes tipulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,61,.55)}50%{box-shadow:0 0 0 9px rgba(255,138,61,0)}}
+.ti b.hot,.ti-home b em{animation-name:tipulse}
+.tr-card{position:absolute;left:16px;right:16px;max-width:428px;margin:0 auto;padding:16px 18px 14px;border-radius:24px;background:var(--card);box-shadow:0 24px 44px -18px rgba(0,0,0,.55);animation:rise .4s var(--ease) both}
+.tr-card>b{display:block;font-size:18px;letter-spacing:-.01em;margin-top:6px}
+.tr-card p{font-size:14.5px;line-height:1.45;color:var(--ink2);margin-top:4px}
+.tr-card .link:empty{display:none}
+.tr-hint{font-size:13.5px;font-weight:650;color:var(--acc-ink);align-self:center}
+@media (prefers-reduced-motion:reduce){.tr-hole,.tr-hole.tap,.ti b.hot,.ti-home b em{animation:none;transition:none}}
