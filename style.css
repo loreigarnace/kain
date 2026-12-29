@@ -364,3 +364,11 @@ svg.gi text{font:700 8.500px var(--numf);fill:var(--acc);stroke:none;letter-spac
 .ptile .ico{width:36px;height:36px;border-radius:13px;background:rgba(255,255,255,.7)}.ptile .ico svg.gi{width:20px;height:20px}
 .pic>span svg.gi{width:34px;height:34px;stroke-width:1.4;opacity:.75}
 .cam-top svg.gi{stroke:#fff;margin:auto}
+ul.why small{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+a.item{text-decoration:none;color:inherit}
+/* one colour per kind of number */
+:root{--eat:#7A5BE0;--act:#22A06B}
+.mtile{background:color-mix(in srgb,var(--c) 9%,#fff)}
+.mtile b{color:color-mix(in srgb,var(--c) 62%,var(--ink))}
+.mtile small em,.en em{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:0}
+.en .mid{color:color-mix(in srgb,var(--c) 70%,var(--ink))}

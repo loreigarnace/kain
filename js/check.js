@@ -14,7 +14,7 @@ Check.verdict = function (food, g) {
   const at = Guide.impact(food, g, k), hot = at.filter(i => i.level === 'over' && i.share >= 0.05), hotIds = hot.map(i => i.id);
   const overs = x => Guide.impact(food, x, k).filter(i => i.level === 'over' && hotIds.includes(i.id));
   // one food taking half or more of a whole day's limit is too much in one go, even with room left
-  const heavy = at.some(i => i.level === 'big' && i.share >= 0.5);
+  const heavy = at.some(i => i.level === 'big' && i.share > 0.3);
   const fits = x => !overs(x).length && calOk(x);
   const avoid = flags.filter(f => f.level === 'avoid'), limit = flags.filter(f => f.level === 'limit'), good = flags.filter(f => f.level === 'good');
   let max = Infinity; hot.forEach(o => { if (o.maxGrams != null) max = Math.min(max, o.maxGrams); });
@@ -30,13 +30,13 @@ Check.verdict = function (food, g) {
   const lims = Object.values(Guide.limits(k)).filter(l => l.kind === 'max').map(l => l.key), miss = [];
   if (lims.includes('na') && per.na == null) miss.push('salt'); if (lims.includes('as') && per.as == null && per.sg == null) miss.push('sugar'); if (lims.includes('sf') && per.sf == null) miss.push('saturated fat');
   const partial = miss.length > 0 && (v === 'yes' || v === 'some' || v === 'half');
-  const why = [], seen = new Set(), RANK = { miss: 0, bad: 1, warn: 2, ok: 3, good: 4 }, add = (t, tone) => { if (t && !seen.has(t)) { seen.add(t); why.push({ t, tone, r: RANK[tone] }); } };
+  const why = [], seen = new Set(), RANK = { miss: 0, bad: 1, warn: 2, ok: 3, good: 4 }, add = (t, tone, src) => { if (t && !seen.has(t)) { seen.add(t); why.push({ t, tone, r: RANK[tone], src: Guide.srcName(src) }); } };
   if (miss.length) add(`No ${miss.join(', ').replace(/, ([^,]*)$/, ' or $1')} number for this food, so that part was not checked.`, 'miss');
-  avoid.forEach(f => add(f.say + (f.from ? ' (' + f.from + ')' : ''), 'bad'));
-  limit.forEach(f => add(f.say + (f.from ? ' (' + f.from + ')' : ''), 'warn'));
-  at.forEach(i => { if (i.level === 'over' && i.share >= 0.05) add(i.room <= 0 ? `You are already at today's ${i.name.toLowerCase()} limit, and this adds ${fmt(i.add)} ${i.unit}.` : i.over < 0.5 ? `This much takes you right to today's ${i.name.toLowerCase()} limit.` : `This much takes you ${fmt(i.over)} ${i.unit} over today's ${i.name.toLowerCase()} limit.`, 'bad'); else if (i.level === 'big') add(`Uses ${Math.round(i.share * 100)}% of a day's ${i.name.toLowerCase()} in one go.`, 'warn'); });
+  avoid.forEach(f => add(f.say + (f.from ? ' (' + f.from + ')' : ''), 'bad', f.src));
+  limit.forEach(f => add(f.say + (f.from ? ' (' + f.from + ')' : ''), 'warn', f.src));
+  at.forEach(i => { if (i.level === 'over' && i.share >= 0.05) add(i.room <= 0 ? `You are already at today's ${i.name.toLowerCase()} limit, and this adds ${fmt(i.add)} ${i.unit}.` : i.over < 0.5 ? `This much takes you right to today's ${i.name.toLowerCase()} limit.` : `This much takes you ${fmt(i.over)} ${i.unit} over today's ${i.name.toLowerCase()} limit.`, 'bad', i.src); else if (i.level === 'big') add(`Uses ${Math.round(i.share * 100)}% of a day's ${i.name.toLowerCase()} in one go.`, 'warn', i.src); });
   if (tg && per.k != null) { const c = kc(g); if (gain) add(`${fmt(c)} kcal toward today's ${fmt(tg)}.`, 'ok'); else if (!calOk(g)) add(left <= 0 ? `${fmt(c)} kcal, and you have reached today's calories.` : `${fmt(c)} kcal, but you have ${fmt(left)} left today.`, 'bad'); else if (left <= 0) add(`${fmt(c)} kcal is small, but you have reached today's calories.`, 'warn'); else if (c > left) add(`${fmt(c)} kcal, a little over the ${fmt(left)} you have left today.`, 'warn'); else add(`${fmt(c)} kcal. You have ${fmt(left)} left today.`, 'ok'); }
-  if (v === 'yes') good.forEach(f => add(f.say + (f.from ? ' (' + f.from + ')' : ''), 'good'));
+  if (v === 'yes') good.forEach(f => add(f.say + (f.from ? ' (' + f.from + ')' : ''), 'good', f.src));
   why.sort((a, b) => a.r - b.r);
   return { v, eat: Math.round(eat), g: Math.round(g), why: why.slice(0, 5), avoid: avoid.length > 0, partial, miss };
 };
@@ -110,9 +110,9 @@ Check.page = function () {
     const dot = { bad: 'var(--bad)', warn: 'var(--warn)', miss: 'var(--warn)', good: 'var(--good)', ok: 'var(--ink3)' };
     return head + `<div class="verdict ${tone} mt16"><div class="eyebrow">${esc(f.loc || f.n)}${f.b ? ' · ' + esc(f.b) : ''}</div><div class="vt">${title}</div><div class="vs">${sub}</div></div>
       <div class="sect"><span class="h2">If you have</span><span class="sub num">${fmt((f.per.k || 0) * g / 100)} kcal</span></div><div class="seg">${[[0.5, 'Half'], [1, fmt(base) + ' g'], [2, 'Double']].map(x => `<button class="${st.m === x[0] ? 'on' : ''}" data-act="chk-m" data-m="${x[0]}">${x[1]}</button>`).join('')}</div>
-      <div class="sect"><span class="h2">Why</span></div><div class="card"><ul class="why">${r.why.map(w => `<li><i style="background:${dot[w.tone] || dot.ok}"></i><span>${esc(w.t)}</span></li>`).join('') || '<li><span>It fits what you have left today.</span></li>'}</ul></div>
+      <div class="sect"><span class="h2">Why</span></div><div class="card"><ul class="why">${r.why.map(w => `<li><i style="background:${dot[w.tone] || dot.ok}"></i><span>${esc(w.t)}${w.src ? `<small>${esc(w.src)}</small>` : ''}</span></li>`).join('') || '<li><span>It fits what you have left today.</span></li>'}</ul></div>
       <div class="stack mt16">${r.eat > 0 ? `<button class="btn acc" data-act="chk-log" data-g="${r.eat}">Log ${fmt(r.eat)} g</button>` : `<button class="btn ghost" data-act="chk-log" data-g="${Math.round(g)}">Log it anyway</button>`}<button class="btn ${r.eat > 0 ? 'ghost' : ''}" data-act="chk-clear">Check another</button></div>
-      <p class="tiny mt16" style="padding:0 4px">A guide from your own limits. Your doctor's or dietitian's advice comes first.</p>`;
+      <p class="tiny mt16" style="padding:0 4px">A guide built on published official limits. Your doctor's or dietitian's advice comes first.</p><button class="btn small ghost mt12" data-act="sources">Where these numbers come from</button>`;
   }
   const lim = Guide.status(today()).filter(l => l.kind === 'max').slice(0, 3), tg = Calc.target().kcal || 0, left = tg - (Guide.dayNutrients(today()).k || 0);
   return head + `${Check.pending ? `<button class="card miss mt16" data-act="chk-pending"><div class="grow"><div class="nm">Your label is read</div><div class="tiny">Tap to check the numbers.</div></div>${I.chev}</button>` : ''}<div class="stack mt16"><button class="card scanlab" data-act="chk-scan"><span class="ico">${I.barcode}</span><div class="grow"><b>Scan a barcode</b><div class="sub">Packaged food and drinks</div></div>${I.chev}</button>

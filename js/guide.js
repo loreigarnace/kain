@@ -93,7 +93,7 @@ Guide.status = function (k) {
 Guide.impact = function (food, grams, k) {
   const lim = Guide.limits(k), t = Guide.dayNutrients(k), out = [];
   const fake = { n: food.n, g: food.g, per: food.per };
-  Object.values(lim).forEach(l => { if (l.kind !== 'max') return; const per = l.key === 'as' ? Guide.addedSugar(fake) : (food.per[l.key] || 0); const add = per * grams / 100; if (add <= 0) return; const before = t[l.key] || 0, after = before + add, share = add / l.val; if (after > l.val) out.push(Object.assign({ add, after, over: after - l.val, share, level: 'over', room: Math.max(0, l.val - before), maxGrams: per > 0 ? Math.max(0, (l.val - before) / per * 100) : null }, l)); else if (share >= 0.25) out.push(Object.assign({ add, after, share, level: 'big', room: l.val - after }, l)); });
+  Object.values(lim).forEach(l => { if (l.kind !== 'max') return; const per = l.key === 'as' ? Guide.addedSugar(fake) : (food.per[l.key] || 0); const add = per * grams / 100; if (add <= 0) return; const before = t[l.key] || 0, after = before + add, share = add / l.val; if (after > l.val) out.push(Object.assign({ add, after, over: after - l.val, share, level: 'over', room: Math.max(0, l.val - before), maxGrams: per > 0 ? Math.max(0, (l.val - before) / per * 100) : null }, l)); else if (share >= 0.2) out.push(Object.assign({ add, after, share, level: 'big', room: l.val - after }, l)); });
   return out.sort((a, b) => (b.level === 'over') - (a.level === 'over') || b.share - a.share);
 };
 
@@ -124,7 +124,7 @@ Guide.flags = function (food) {
     const fn = compileRule(r.when); if (!fn) continue;
     if ((r.off_if || []).some(x => ids.includes(x))) continue;
     if (noK && r.level === 'good' && /\bpo\b/.test(r.when)) continue;
-    try { if (fn(v(p.k), v(p.p), v(p.f), v(p.c), v(p.fb), v(p.sg), as, v(p.sf), v(p.na), v(p.po), v(p.ch), v(p.al), v(p.cf), food.pu || null, food.gi || null, name, contains, startsWith)) out.push({ level: r.level, say: r.say, from: c.id === 'general' ? '' : c.name }); } catch (e) { }
+    try { if (fn(v(p.k), v(p.p), v(p.f), v(p.c), v(p.fb), v(p.sg), as, v(p.sf), v(p.na), v(p.po), v(p.ch), v(p.al), v(p.cf), food.pu || null, food.gi || null, name, contains, startsWith)) out.push({ level: r.level, say: r.say, from: c.id === 'general' ? '' : c.name, src: r.src || '' }); } catch (e) { }
   }
   const rank = { avoid: 0, limit: 1, good: 2 }; out.sort((a, b) => rank[a.level] - rank[b.level]);
   // one line per level and reason; a food flagged "avoid" should not also show "good"
@@ -133,3 +133,14 @@ Guide.flags = function (food) {
   return res.slice(0, 3);
 };
 Guide.worst = food => { const f = Guide.flags(food); return f.length ? f[0].level : null; };
+
+/* Who published a source, from its address. Shown beside every number so the person can see where it comes from. */
+const SRC_BODY = [[/who\.int/, 'WHO'], [/fao\.org|codexalimentarius/, 'FAO / Codex'], [/cdc\.gov/, 'US CDC'], [/niddk\.nih\.gov/, 'US NIH (NIDDK)'], [/nhlbi\.nih\.gov/, 'US NIH (NHLBI)'], [/ods\.od\.nih\.gov/, 'US NIH (ODS)'], [/medlineplus\.gov/, 'US NIH (MedlinePlus)'], [/fda\.gov/, 'US FDA'], [/dietaryguidelines\.gov|usda\.gov/, 'US Dietary Guidelines'], [/nhs\.uk/, 'UK NHS'], [/gov\.uk|food\.gov\.uk/, 'UK Government'], [/nice\.org\.uk/, 'UK NICE'], [/doh\.gov\.ph/, 'Philippine DOH'], [/fnri\.dost\.gov\.ph|dost\.gov\.ph/, 'Philippine FNRI-DOST'], [/heart\.org/, 'American Heart Association'], [/diabetes\.org|diabetesjournals/, 'American Diabetes Association'], [/kidney\.org/, 'US National Kidney Foundation'], [/kdigo\.org/, 'KDIGO'], [/endocrine\.org/, 'Endocrine Society'], [/thyroid\.org/, 'American Thyroid Association'], [/acog\.org/, 'ACOG'], [/rheumatology\.org/, 'American College of Rheumatology'], [/aafp\.org/, 'American Academy of Family Physicians'], [/monash\.edu/, 'International PCOS Guideline'], [/escardio\.org/, 'European Society of Cardiology'], [/europa\.eu/, 'European Union'], [/academic\.oup\.com/, 'International PCOS Guideline'], [/pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC10563586/, 'American College of Rheumatology'], [/PMC8678709/, 'Philippine Society of Hypertension'], [/PMC11519095/, 'European liver, diabetes and obesity societies'], [/cfs\.gov\.hk/, 'Hong Kong Centre for Food Safety'], [/diabetes\.ca/, 'Diabetes Canada'], [/ukkidney\.org/, 'UK Kidney Association'], [/womenshealth\.gov/, 'US Office on Women\'s Health'], [/ngsp\.org/, 'NGSP (HbA1c standard)'], [/eur-lex|legislation\.gov\.uk\/eur/, 'European Union'], [/assets\.publishing\.service\.gov\.uk/, 'UK Department of Health'], [/ncbi\.nlm\.nih\.gov|pubmed/, 'Published study (NIH library)'], [/nih\.gov/, 'US NIH']];
+Guide.srcName = u => { const s = String(Array.isArray(u) ? u[0] : u || ''); if (!s) return ''; for (const [rx, n] of SRC_BODY) if (rx.test(s)) return n; try { return new URL(s).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+Guide.sources = function () {
+  const seen = new Map(), add = (u, what) => { (Array.isArray(u) ? u : [u]).forEach(x => { if (!x || !/^https:\/\//.test(x)) return; const o = seen.get(x) || { u: x, body: Guide.srcName(x), title: ((DB.guide || {}).src_titles || {})[x] || '', for: new Set() }; if (what) o.for.add(what); seen.set(x, o); }); };
+  for (const c of Guide.active()) { const nm = c.id === 'general' ? 'Everyone' : c.name; Object.values(c.limits || {}).forEach(l => { add(l.src, nm); add(l.src2, nm); }); (c.flags || []).forEach(f => { add(f.src, nm); add(f.src2, nm); }); add(c.src, nm); }
+  const have = Guide.latestLabs(); Object.keys(have).forEach(id => { const L = Guide.labInfo(id); if (L) { add(L.src, L.name); add(L.src2, L.name); } });
+  ((DB.guide || {}).check_basis || []).forEach(b => add(b.src, 'Check tab'));
+  return [...seen.values()].map(o => Object.assign(o, { for: [...o.for] })).sort((a, b) => a.body < b.body ? -1 : a.body > b.body ? 1 : 0);
+};
