@@ -69,17 +69,25 @@ Tour.show = () => {
   let el = s.sel ? $(s.sel, $('#app')) : null;
   if (el && s.open && el.tagName === 'DETAILS') el = $('summary', el) || el;
   if (el && !el.closest('.tabs')) el.scrollIntoView({ block: 'center' });
-  requestAnimationFrame(() => {
-    if (Tour.at < 0) return;
-    const vh = innerHeight, vw = innerWidth; let hole = '', pos = 'top:50%;translate:0 -50%'; Tour.hole = null;
-    if (el) { const r = el.getBoundingClientRect(), pad = 6, x = Math.max(6, r.left - pad), y = Math.max(6, r.top - pad), w = Math.min(vw - 12, r.width + pad * 2), h = Math.min(vh * .5, r.height + pad * 2), rad = el.classList.contains('fab') ? '50%' : Math.min(28, parseFloat(getComputedStyle(el).borderRadius) + pad || 18) + 'px';
-      Tour.hole = { x, y, w, h, el }; const rr = rad === '50%' ? Math.min(w, h) / 2 : Math.min(parseFloat(rad), w / 2, h / 2);
-      hole = `<svg class="tr-dim" width="${vw}" height="${vh}"><path fill-rule="evenodd" d="M0 0H${vw}V${vh}H0Z M${x + rr} ${y}H${x + w - rr}A${rr} ${rr} 0 0 1 ${x + w} ${y + rr}V${y + h - rr}A${rr} ${rr} 0 0 1 ${x + w - rr} ${y + h}H${x + rr}A${rr} ${rr} 0 0 1 ${x} ${y + h - rr}V${y + rr}A${rr} ${rr} 0 0 1 ${x + rr} ${y}Z"/></svg><div class="tr-hole${s.tap ? ' tap' : ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${rr}px"></div>`;
-      pos = y + h / 2 > vh / 2 ? `bottom:${Math.round(vh - y + 16)}px` : `top:${Math.round(y + h + 16)}px`; }
-    const n = Tour.list.length;
-    host.innerHTML = `<div class="tr-catch${el ? '' : ' dim'}" data-act="tour-hit"></div>${hole}<div class="tr-card" style="${pos}" role="dialog" aria-label="How to use Kain"><div class="row between"><span class="eyebrow">${Tour.at + 1} of ${n}</span><button class="link" data-act="tour-end">${Tour.at === n - 1 ? '' : 'Skip'}</button></div><b>${s.t}</b><p>${s.s}</p><div class="row mt12" style="gap:8px">${Tour.at > 0 ? `<button class="btn small ghost" data-act="tour-back">Back</button>` : ''}<span class="grow"></span>${s.tap ? `<span class="tr-hint">Tap the glowing button</span>` : `<button class="btn small acc" data-act="tour-next">${s.go || 'Next'}</button>`}</div></div>`;
-  });
+  clearTimeout(Tour.t1); clearTimeout(Tour.t2); clearTimeout(Tour.t3); Tour.el = el; Tour.key = '';
+  requestAnimationFrame(() => Tour.draw(false));
+  // the page can still be settling its scroll on a phone: measure again and move the light if it shifted
+  Tour.t1 = setTimeout(() => Tour.draw(true), 160); Tour.t2 = setTimeout(() => Tour.draw(true), 450); Tour.t3 = setTimeout(() => Tour.draw(true), 900);
 };
+Tour.draw = still => {
+  if (Tour.at < 0) return; const s = Tour.list[Tour.at], host = $('#tour'), el = Tour.el; if (!s || !host) return;
+  if (el && !el.isConnected) return;
+  const vh = innerHeight, vw = innerWidth; let hole = '', pos = 'top:50%;translate:0 -50%', key = 'none';
+  if (el) { const r = el.getBoundingClientRect(), pad = 5, edge = 9, x = Math.max(edge, r.left - pad), y = Math.max(edge, r.top - pad), w = Math.min(vw - edge, r.right + pad) - x, h = Math.min(vh * .5, r.height + pad * 2), rad = el.classList.contains('fab') ? '50%' : Math.min(28, parseFloat(getComputedStyle(el).borderRadius) + pad || 18) + 'px';
+    key = [x, y, w, h].map(Math.round).join(','); if (still && key === Tour.key) return;
+    Tour.hole = { x, y, w, h, el }; const rr = rad === '50%' ? Math.min(w, h) / 2 : Math.min(parseFloat(rad), w / 2, h / 2);
+    hole = `<svg class="tr-dim" width="${vw}" height="${vh}"><path fill-rule="evenodd" d="M0 0H${vw}V${vh}H0Z M${x + rr} ${y}H${x + w - rr}A${rr} ${rr} 0 0 1 ${x + w} ${y + rr}V${y + h - rr}A${rr} ${rr} 0 0 1 ${x + w - rr} ${y + h}H${x + rr}A${rr} ${rr} 0 0 1 ${x} ${y + h - rr}V${y + rr}A${rr} ${rr} 0 0 1 ${x + rr} ${y}Z"/></svg><div class="tr-hole${s.tap ? ' tap' : ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${rr}px"></div>`;
+    pos = y + h / 2 > vh / 2 ? `bottom:${Math.round(vh - y + 16)}px` : `top:${Math.round(y + h + 16)}px`; }
+  else { if (still) return; Tour.hole = null; }
+  Tour.key = key; const n = Tour.list.length;
+  host.innerHTML = `<div class="tr-catch${el ? '' : ' dim'}" data-act="tour-hit"></div>${hole}<div class="tr-card${still ? ' still' : ''}" style="${pos}" role="dialog" aria-label="How to use Kain"><div class="row between"><span class="eyebrow">${Tour.at + 1} of ${n}</span><button class="link" data-act="tour-end">${Tour.at === n - 1 ? '' : 'Skip'}</button></div><b>${s.t}</b><p>${s.s}</p><div class="row mt12" style="gap:8px">${Tour.at > 0 ? `<button class="btn small ghost" data-act="tour-back">Back</button>` : ''}<span class="grow"></span>${s.tap ? `<span class="tr-hint">Tap the glowing button</span>` : `<button class="btn small acc" data-act="tour-next">${s.go || 'Next'}</button>`}</div></div>`;
+};
+document.addEventListener('scroll', () => { if (Tour.at >= 0) Tour.draw(true); }, true);
 A['tour-next'] = () => { Tour.at++; Tour.show(); }; A['tour-back'] = () => { Tour.at = Math.max(0, Tour.at - 1); Tour.show(); };
 A['tour-end'] = () => Tour.end();
 A['tour-hit'] = (el, ev) => { const h = Tour.hole, s = Tour.list[Tour.at]; if (!h || !s || !s.tap) return; if (ev.clientX >= h.x && ev.clientX <= h.x + h.w && ev.clientY >= h.y && ev.clientY <= h.y + h.h) { Tour.at++; Tour.show(); } };

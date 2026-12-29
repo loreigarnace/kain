@@ -48,7 +48,16 @@ DB.search = function (q, limit) {
     for (const v of DB.vocab) { if (Math.abs(v.length - w.length) >= bd) continue; const d = editDist(w, v) + (v[0] === w[0] ? 0 : 0.5); if (d < bd) { bd = d; best = v; } }
     return best;
   });
-  return DB.match(fixed.join(' '), limit);
+  const r = DB.match(fixed.join(' '), limit); return r.length ? r : DB.loose(fixed.join(' '), limit);
+};
+/* Last try for a loose name: drop words that say nothing about the food ("matcha drink", "bowl of sinigang"),
+   then drop one word at a time from the end, never down to a single short word. */
+const FILLER = /^(drink|drinks|beverage|food|dish|meal|snack|bowl|plate|glass|cup|mug|serving|piece|pieces|slice|portion|iced|ice|hot|cold|warm|fresh|homemade|style|with|and|of|in|on|a|an|the|some|na|ng|sa|may)$/;
+DB.loose = function (q, limit) {
+  const all = normTxt(q).split(' ').filter(Boolean), words = all.filter(w => !FILLER.test(w)); if (!words.length) return [];
+  if (words.length < all.length) { const r = DB.match(words.join(' '), limit); if (r.length) return r; }
+  for (let n = words.length - 1; n >= 1; n--) { const part = words.slice(0, n); if (n === 1 && part[0].length < 5) break; const r = DB.match(part.join(' '), limit); if (r.length) return r; }
+  return [];
 };
 const editDist = (a, b) => { let prev = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[b.length]; };
 /* The search as typed, with no typo fixing. */

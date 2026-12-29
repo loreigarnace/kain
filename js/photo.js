@@ -14,6 +14,8 @@ Photo.shrink = async function (file, max) {
 Photo.match = function (it) {
   const tries = [it.local_name, it.name, (it.name || '').split(/[,(]/)[0], it.usda_query, it.english].filter(Boolean);
   for (const q of tries) { const r = DB.match(q, 5); if (r.length) return r; }
+  // a loose name like "matcha drink": drop the filler words and try again
+  for (const q of tries) { const r = DB.loose(q, 5); if (r.length) return r; }
   return [];
 };
 // Accept the shape either route returns and settle on one.

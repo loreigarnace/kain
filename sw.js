@@ -1,4 +1,4 @@
-const C = 'sakto-v16', DATA = 'sakto-data-v1', PICS = 'sakto-img-v2';
+const C = 'sakto-v17', DATA = 'sakto-data-v1', PICS = 'sakto-img-v2';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'js/core.js', 'js/db.js', 'js/calc.js', 'js/guide.js', 'js/health.js', 'js/scan.js', 'js/labs.js', 'js/photo.js', 'js/progress.js', 'js/import.js', 'js/check.js', 'js/tour.js', 'js/ui.js',
   'data/usda.json', 'data/local.json', 'data/alias.json', 'data/guide.json', 'data/picks.json', 'data/countries.json', 'data/credits.json', 'vendor/barcode-ponyfill.js', 'vendor/zxing_reader.wasm'];
