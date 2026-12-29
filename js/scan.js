@@ -28,7 +28,7 @@ Scan.clean = function (raw, format) {
 };
 Scan.open = async function () {
   const el = document.createElement('div'); el.className = 'cam'; el.id = 'cam';
-  el.innerHTML = `<video playsinline muted autoplay></video><div class="frame"></div><div class="cam-top"><button data-act="scan-close" aria-label="Close">✕</button><button data-act="scan-torch" id="torch" class="hide" aria-label="Light">☀</button></div>
+  el.innerHTML = `<video playsinline muted autoplay></video><div class="frame"></div><div class="cam-top"><button data-act="scan-close" aria-label="Close">✕</button><button data-act="scan-torch" id="torch" class="hide" aria-label="Light">${gi('sun')}</button></div>
     <div class="cam-bot"><div id="cam-msg">Point at the barcode</div><button class="btn" data-act="scan-type">Type the number instead</button></div>`;
   document.body.appendChild(el); Scan.on = true; Scan.last = ''; Scan.hits = 0;
   const msg = t => { const m = $('#cam-msg'); if (m) m.textContent = t; };

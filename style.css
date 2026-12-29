@@ -356,3 +356,11 @@ ul.credits li::before{display:none}
 ul.why{list-style:none;margin:0;padding:0}ul.why li{display:flex;gap:11px;align-items:flex-start;font-size:15px;line-height:1.4}ul.why li+li{margin-top:11px}
 ul.why i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px}
 .card.scanlab .ico svg path{vector-effect:non-scaling-stroke}
+/* icon set */
+svg.gi{width:22px;height:22px;stroke:var(--acc);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+svg.gi text{font:700 8.500px var(--numf);fill:var(--acc);stroke:none;letter-spacing:-.02em}
+.ico{background:linear-gradient(180deg,#FFF3EA,#FDE4D4);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(240,96,28,.1)}
+.ico.lg svg.gi{width:24px;height:24px}
+.ptile .ico{width:36px;height:36px;border-radius:13px;background:rgba(255,255,255,.7)}.ptile .ico svg.gi{width:20px;height:20px}
+.pic>span svg.gi{width:34px;height:34px;stroke-width:1.4;opacity:.75}
+.cam-top svg.gi{stroke:#fff;margin:auto}

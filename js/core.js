@@ -20,10 +20,65 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const nice = k => { const d = pdate(k), t = today(); if (k === t) return 'Today'; if (k === addDays(t, -1)) return 'Yesterday'; if (k === addDays(t, 1)) return 'Tomorrow'; return DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate(); };
 // A small picture for each food, picked from its name and group. Decoration only.
-const EMO = [[/rice|kanin|sinangag|lugaw|congee|arroz|goto|champorado|biryani|risotto|bibimbap|silog/, '🍚'], [/noodle|pancit|ramen|pasta|spaghetti|mami|lomi|palabok|sotanghon|bihon|udon|pho|pad thai|mac/, '🍜'], [/egg|itlog|balut|omelet|torta/, '🥚'], [/chicken|manok|turkey|poultry|duck|pitso/, '🍗'], [/pork|baboy|bacon|ham|lechon|liempo|sisig|tocino|longgan|sausage|hotdog|luncheon/, '🥓'], [/beef|baka|steak|tapa|bulalo|kare|burger|lamb|goat|kambing|corned/, '🥩'], [/shrimp|hipon|prawn|crab|alimango|lobster/, '🦐'], [/squid|pusit|octopus|shell|tahong|clam|oyster|mussel/, '🦑'], [/fish|isda|bangus|tilapia|galunggong|tuna|salmon|sardin|tuyo|daing|tinapa|dilis|mackerel|seafood/, '🐟'], [/pandesal|bread|tinapay|toast|bun|bagel|monay|ensaymada|croissant|loaf/, '🍞'], [/pizza/, '🍕'], [/sandwich|shawarma|wrap|taco|burrito/, '🥪'], [/lumpia|siomai|dumpling|gyoza|siopao|empanada|spring roll/, '🥟'], [/soup|sinigang|tinola|nilaga|sabaw|stew|broth|curry|adobo|kaldereta|menudo|afritada|mechado|ulam|ginisa|ginataan|paksiw|dinuguan|laing|pinakbet|chopsuey/, '🍲'], [/banana|saging|saba|turon/, '🍌'], [/mango|mangga/, '🥭'], [/apple/, '🍎'], [/orange|calamansi|dalandan|citrus|lemon|pomelo/, '🍊'], [/pineapple|pinya/, '🍍'], [/watermelon|pakwan|melon/, '🍉'], [/grape|ubas/, '🍇'], [/coconut|buko|niyog|gata/, '🥥'], [/avocado/, '🥑'], [/papaya|fruit|berr|guava|bayabas|lanzones|rambutan|durian|langka/, '🍑'], [/kamote|potato|patatas|fries|cassava|gabi|ube/, '🥔'], [/corn|mais/, '🌽'], [/tomato|kamatis/, '🍅'], [/carrot/, '🥕'], [/eggplant|talong/, '🍆'], [/sprout|togue|toge|kangkong|malunggay|pechay|spinach|lettuce|cabbage|repolyo|salad|sitaw|okra|ampalaya|sayote|kalabasa|squash|broccoli|vegetable|gulay|greens|bean|monggo|lentil|tofu|tokwa/, '🥬'], [/milk tea|boba|shake|smoothie|frappe/, '🧋'], [/coffee|kape|espresso|latte/, '☕'], [/tea\b|tsaa/, '🍵'], [/beer|wine|alcohol|gin|rum|whisk|vodka|tuba|soju|cocktail/, '🍺'], [/soda|cola|soft drink|juice|drink|gulaman|water|tubig|beverage/, '🥤'], [/milk|gatas|yogurt|yakult/, '🥛'], [/cheese|keso/, '🧀'], [/ice cream|sorbetes|halo/, '🍨'], [/cake|bibingka|puto|kutsinta|biko|suman|kakanin|leche flan|flan|maja|cassava cake|pastry|donut|muffin|brownie|pie/, '🍰'], [/cookie|biscuit|cracker|polvoron/, '🍪'], [/chocolate|candy|sweet|yema|pastillas/, '🍫'], [/peanut|mani|nut|almond|cashew|kasoy|seed/, '🥜'], [/chip|chicharon|snack|popcorn|kropek/, '🍿'], [/oil|butter|margarine|mayo/, '🧈'], [/sugar|honey|syrup|jam/, '🍯'], [/sauce|toyo|patis|suka|vinegar|ketchup|bagoong|salt|spice|sawsawan|gravy/, '🧂'], [/cereal|oat|granola/, '🥣']];
-const MEAL_EMO = { breakfast: '🍳', lunch: '🍱', dinner: '🍲', snack: '🍌' };
+/* Icon set. One line weight, one colour: these replace emoji so every small picture matches the app. */
+const GLY = {
+  bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9.500 7.500c0-1.200 1-1.300 1-2.500M14 7.500c0-1.200 1-1.300 1-2.500"/>',
+  noodle: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8.500 12V8M11.500 12V7M14.500 12V8M6 5l13 2.500"/>',
+  egg: '<path d="M12 3.500c3.300 0 6 4.800 6 9a6 6 0 0 1-12 0c0-4.200 2.700-9 6-9z"/>',
+  poultry: '<circle cx="14.500" cy="9.500" r="5.500"/><path d="M10.600 13.400L6.500 17.500M4.200 17.200l2.300.3.3 2.300"/>',
+  meat: '<path d="M4.500 13.500c0-5 4-8.500 8.500-8.500s6.500 2.500 6.500 6-3.500 8-9 8-6-2.500-6-5.500z"/><circle cx="13" cy="11" r="2"/>',
+  fish: '<path d="M7 12c2-3.500 5-5 8-5 2.500 0 4.500 2 6 5-1.500 3-3.500 5-6 5-3 0-6-1.500-8-5z"/><path d="M7 12L3 8.500v7zM17 11h.01"/>',
+  shell: '<path d="M12 19.500c-5 0-8-4-8-8 0-3.500 3.500-6.500 8-6.500s8 3 8 6.500c0 4-3 8-8 8z"/><path d="M12 19.500V5M12 19.500L6.500 7.300M12 19.500l5.500-12.200"/>',
+  bread: '<path d="M5 10.500A3.200 3.200 0 0 1 8 6h8a3.200 3.200 0 0 1 3 4.500V18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M9 10.500h6"/>',
+  pizza: '<path d="M12 3.500l8 15.500a18 18 0 0 1-16 0z"/><path d="M10.500 12h.01M13.500 15.500h.01M10 17h.01"/>',
+  dumpling: '<path d="M3 15a9 9 0 0 1 18 0c0 1.500-1 3-3 3H6c-2 0-3-1.500-3-3z"/><path d="M8 9.500l.9 2M12 8.300v2.200M16 9.500l-.9 2"/>',
+  pot: '<path d="M5 10.500h14V16a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10.500h18"/><path d="M9.500 7.500c0-1.200 1-1.300 1-2.500M14 7.500c0-1.200 1-1.300 1-2.500"/>',
+  fruit: '<path d="M12 7.500c-2-2-7-1-7 4 0 4 3 8.500 5 8.500 1 0 1.400-.6 2-.6s1 .6 2 .6c2 0 5-4.500 5-8.500 0-5-5-6-7-4z"/><path d="M12 7.500c0-2 1-3.500 3-4"/>',
+  banana: '<path d="M4.500 6.500c.5 7 6 12 15 11.500-5.500 3.500-14.500-1-15-11.500z"/><path d="M4.500 6.500l.8-2"/>',
+  citrus: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M5.100 8l13.800 8M18.900 8L5.100 16"/>',
+  carrot: '<path d="M4.500 19.500L10 9.500a3.300 3.300 0 1 1 4.500 4.500z"/><path d="M14.800 9.200L16 5M14.800 9.200L19 8M14.800 9.200l3.700-3.700M8.800 14.200l1.400 1.400M10.800 11.200l1.400 1.400"/>',
+  leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7"/>',
+  cup: '<path d="M7 8h10l-1.100 11a1 1 0 0 1-1 1H9.100a1 1 0 0 1-1-1zM5.500 8h13M13 8l1.500-4.500"/><path d="M10.500 16.500h.01M13.500 16.500h.01M12 14h.01"/>',
+  soda: '<path d="M7 8h10l-1.100 11a1 1 0 0 1-1 1H9.100a1 1 0 0 1-1-1zM5.500 8h13M13 8l1.500-4.500M7.500 12.500h9"/>',
+  mug: '<path d="M5 9.500h11V15a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11.500h1.300a2.400 2.400 0 0 1 0 4.800H16"/><path d="M8.500 6c0-1.200 1-1.300 1-2.500M12.500 6c0-1.200 1-1.300 1-2.500"/>',
+  glass: '<path d="M7 4h10c0 5-2 8.500-5 8.500S7 9 7 4zM12 12.500V19M8.500 19.500h7M7.500 8h9"/>',
+  milk: '<path d="M9.500 3h5v3l2 3v10a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V9l2-3zM7.500 13h9"/>',
+  sweet: '<path d="M6 12h12l-1.500 7.500h-9zM6 12a6 6 0 0 1 12 0"/><path d="M12 6V4.500M12 4.500h.01"/>',
+  snack: '<path d="M7 8.500l1 11.500h8l1-11.500zM5.500 8.500h13M9 8.500V6M12 8.500V4.500M15 8.500V6"/>',
+  butter: '<path d="M4 11l4-3.500h12V14l-4 3.500H4zM4 11h12v6.500M16 11l4-3.500"/>',
+  sugar: '<path d="M12 3.500l7.500 4.300v8.400L12 20.500l-7.500-4.300V7.800zM12 12l7.500-4.200M12 12v8.500M12 12L4.500 7.800"/>',
+  salt: '<path d="M8 9.500h8l1 9.500a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM8 9.500a4 4 0 0 1 8 0"/><path d="M10.500 7h.01M13.500 7h.01M12 5.200h.01"/>',
+  plate: '<path d="M7 3.500V10a2 2 0 0 0 4 0V3.500M9 3.500V20.500M17 3.500c-2 2-3 4.500-3 8h3zM17 11.500v9"/>',
+  wheat: '<path d="M12 21V9M12 9c-1-2-1-4 0-6 1 2 1 4 0 6zM12 13c-2.200-.6-3.500-2.200-3.500-4.500 2.200.6 3.500 2.200 3.500 4.500zM12 13c2.200-.6 3.500-2.200 3.500-4.500-2.200.6-3.500 2.200-3.500 4.500zM12 17.500c-2.200-.6-3.500-2.200-3.500-4.500 2.200.6 3.500 2.200 3.500 4.500zM12 17.500c2.200-.6 3.500-2.200 3.500-4.500-2.200.6-3.500 2.200-3.500 4.500z"/>',
+  protein: '<path d="M6.500 12h11M6.500 7.500v9M17.500 7.500v9M3.500 10v4M20.500 10v4"/>',
+  heart: '<path d="M12 20s-7.500-4.600-7.500-10.200A4.200 4.200 0 0 1 12 7.500a4.200 4.200 0 0 1 7.500 2.300C19.500 15.400 12 20 12 20z"/>',
+  drop: '<path d="M12 3.500c3 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 3-6.500 6-10.500z"/>',
+  K: '<circle cx="12" cy="12" r="8.500"/><text x="12" y="15.800" text-anchor="middle">K</text>',
+  Fe: '<circle cx="12" cy="12" r="8.500"/><text x="12" y="15.600" text-anchor="middle">Fe</text>',
+  Ca: '<circle cx="12" cy="12" r="8.500"/><text x="12" y="15.600" text-anchor="middle">Ca</text>',
+  sunrise: '<path d="M3.500 18h17M7 18a5 5 0 0 1 10 0M12 7.500V10M5.800 10.800l1.700 1.700M18.200 10.800l-1.700 1.700"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M18 6l-1.400 1.400M7.400 16.600L6 18"/>',
+  moon: '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/>',
+  target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>',
+  pie: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500V12l6.200 5.800"/>',
+  rows: '<path d="M5 6.500h14M5 12h14M5 17.500h9"/>',
+  gauge: '<path d="M4 16.500a8 8 0 0 1 16 0M12 16.500l4-5.500M12 16.500h.01"/>',
+  ruler: '<path d="M4 15L15 4l5 5L9 20zM7.500 11.500l2 2M10.500 8.500l2 2M13.500 5.500l2 2"/>',
+  scale: '<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M8 10a5.500 5.500 0 0 1 8 0M12 10l1.500-2.500"/>',
+  watch: '<rect x="7" y="6.500" width="10" height="11" rx="3"/><path d="M9.300 6.500l.5-3h4.400l.5 3M9.300 17.500l.5 3h4.400l.5-3M12 10v2.200l1.500 1"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+  timer: '<circle cx="12" cy="13.500" r="7"/><path d="M12 13.500V9.500M10 3.500h4"/>',
+  save: '<path d="M12 4v10.500M8 10.500l4 4 4-4M5 19.500h14"/>',
+  open: '<path d="M12 15V4.500M8 8.500l4-4 4 4M5 19.500h14"/>',
+  file: '<path d="M7 3.500h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.500a1 1 0 0 1 1-1zM14 3.500v4h4M9 13h6M9 17h4"/>',
+  flask: '<path d="M9 3.500h6M10 3.500v6l-5 8.500a2 2 0 0 0 1.800 3h10.400a2 2 0 0 0 1.800-3L14 9.500v-6M7.800 15h8.400"/>',
+  inbox: '<path d="M4 13l3-8h10l3 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h5a3 3 0 0 0 6 0h5"/>'
+};
+const gi = name => `<svg class="gi" viewBox="0 0 24 24" aria-hidden="true">${GLY[name] || GLY.plate}</svg>`;
+const EMO = [[/rice|kanin|sinangag|lugaw|congee|arroz|goto|champorado|biryani|risotto|bibimbap|silog/, 'bowl'], [/noodle|pancit|ramen|pasta|spaghetti|mami|lomi|palabok|sotanghon|bihon|udon|pho|pad thai|mac/, 'noodle'], [/egg|itlog|balut|omelet|torta/, 'egg'], [/chicken|manok|turkey|poultry|duck|pitso/, 'poultry'], [/pork|baboy|bacon|ham|lechon|liempo|sisig|tocino|longgan|sausage|hotdog|luncheon/, 'meat'], [/beef|baka|steak|tapa|bulalo|kare|burger|lamb|goat|kambing|corned/, 'meat'], [/shrimp|hipon|prawn|crab|alimango|lobster/, 'shell'], [/squid|pusit|octopus|shell|tahong|clam|oyster|mussel/, 'shell'], [/fish|isda|bangus|tilapia|galunggong|tuna|salmon|sardin|tuyo|daing|tinapa|dilis|mackerel|seafood/, 'fish'], [/pandesal|bread|tinapay|toast|bun|bagel|monay|ensaymada|croissant|loaf/, 'bread'], [/pizza/, 'pizza'], [/sandwich|shawarma|wrap|taco|burrito/, 'bread'], [/lumpia|siomai|dumpling|gyoza|siopao|empanada|spring roll/, 'dumpling'], [/soup|sinigang|tinola|nilaga|sabaw|stew|broth|curry|adobo|kaldereta|menudo|afritada|mechado|ulam|ginisa|ginataan|paksiw|dinuguan|laing|pinakbet|chopsuey/, 'pot'], [/banana|saging|saba|turon/, 'banana'], [/mango|mangga/, 'fruit'], [/apple/, 'fruit'], [/orange|calamansi|dalandan|citrus|lemon|pomelo/, 'citrus'], [/pineapple|pinya/, 'fruit'], [/watermelon|pakwan|melon/, 'fruit'], [/grape|ubas/, 'fruit'], [/coconut|buko|niyog|gata/, 'fruit'], [/avocado/, 'fruit'], [/papaya|fruit|berr|guava|bayabas|lanzones|rambutan|durian|langka/, 'fruit'], [/kamote|potato|patatas|fries|cassava|gabi|ube/, 'carrot'], [/corn|mais/, 'carrot'], [/tomato|kamatis/, 'carrot'], [/carrot/, 'carrot'], [/eggplant|talong/, 'carrot'], [/sprout|togue|toge|kangkong|malunggay|pechay|spinach|lettuce|cabbage|repolyo|salad|sitaw|okra|ampalaya|sayote|kalabasa|squash|broccoli|vegetable|gulay|greens|bean|monggo|lentil|tofu|tokwa/, 'leaf'], [/milk tea|boba|shake|smoothie|frappe/, 'cup'], [/coffee|kape|espresso|latte/, 'mug'], [/tea\b|tsaa/, 'mug'], [/beer|wine|alcohol|gin|rum|whisk|vodka|tuba|soju|cocktail/, 'glass'], [/soda|cola|soft drink|juice|drink|gulaman|water|tubig|beverage/, 'soda'], [/milk|gatas|yogurt|yakult/, 'milk'], [/cheese|keso/, 'milk'], [/ice cream|sorbetes|halo/, 'sweet'], [/cake|bibingka|puto|kutsinta|biko|suman|kakanin|leche flan|flan|maja|cassava cake|pastry|donut|muffin|brownie|pie/, 'sweet'], [/cookie|biscuit|cracker|polvoron/, 'sweet'], [/chocolate|candy|sweet|yema|pastillas/, 'sweet'], [/peanut|mani|nut|almond|cashew|kasoy|seed/, 'snack'], [/chip|chicharon|snack|popcorn|kropek/, 'snack'], [/oil|butter|margarine|mayo/, 'butter'], [/sugar|honey|syrup|jam/, 'sugar'], [/sauce|toyo|patis|suka|vinegar|ketchup|bagoong|salt|spice|sawsawan|gravy/, 'salt'], [/cereal|oat|granola/, 'bowl']];
+const MEAL_EMO = { breakfast: gi('sunrise'), lunch: gi('sun'), dinner: gi('moon'), snack: gi('fruit') };
 const emoMemo = new Map();
-function foodEmoji(n, grp) { const key = (n || '') + '|' + (grp || ''); let v = emoMemo.get(key); if (v) return v; const a = String(n || '').toLowerCase(), b = String(grp || '').toLowerCase(); v = '🍽️'; for (const [rx, e] of EMO) if (rx.test(a)) { v = e; break; } if (v === '🍽️') for (const [rx, e] of EMO) if (rx.test(b)) { v = e; break; } if (emoMemo.size > 4000) emoMemo.clear(); emoMemo.set(key, v); return v; }
+function foodEmoji(n, grp) { const key = (n || '') + '|' + (grp || ''); let v = emoMemo.get(key); if (v) return v; const a = String(n || '').toLowerCase(), b = String(grp || '').toLowerCase(); v = 'plate'; for (const [rx, e] of EMO) if (rx.test(a)) { v = e; break; } if (v === 'plate') for (const [rx, e] of EMO) if (rx.test(b)) { v = e; break; } if (emoMemo.size > 4000) emoMemo.clear(); v = gi(v); emoMemo.set(key, v); return v; }
 const MEALS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snacks']];
 const mealByClock = () => { const h = new Date().getHours(); return h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 17 ? 'snack' : h < 22 ? 'dinner' : 'snack'; };
 /* nutrient keys, all stored per 100 g on foods and entries */

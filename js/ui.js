@@ -2,6 +2,7 @@
 /* Screens. render() rebuilds the current tab; sheets sit on top. Clicks route through data-act to A, typing through data-in to IN. */
 const ring = (pct, size, stroke, color, inner, track) => { const r = (size - stroke) / 2, c = 2 * Math.PI * r, p = clamp(pct || 0, 0, 1); return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${track || 'rgba(120,95,70,.12)'}" stroke-width="${stroke}"/>${p > 0 ? `<circle class="v" style="--c:${c}" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}"/>` : ''}</svg><div class="in">${inner || ''}</div></div>`; };
 const bar = (pct, color, thick) => `<div class="bar${thick ? ' thick' : ''}"><i style="width:${clamp(pct || 0, 0, 1) * 100}%;background:${color}"></i></div>`;
+const LIM_ICON = { added_sugar_g: 'sugar', sodium_mg: 'salt', sat_fat_g: 'butter', fiber_g: 'wheat', protein_g: 'protein', cholesterol_mg: 'heart', carbs_g: 'bowl', alcohol_g: 'glass', caffeine_mg: 'mug', potassium_mg: 'K', iron_mg: 'Fe', calcium_mg: 'Ca' };
 const stateColor = s => s === 'over' ? 'var(--bad)' : s === 'near' ? 'var(--warn)' : s === 'low' ? 'var(--ink3)' : 'var(--good)';
 const kgTxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + wFmt(Math.abs(v), 2); // takes kg, shows the person's unit
 
@@ -71,13 +72,13 @@ function limitsCard(k) {
 }
 function limitRow(s) {
   const txt = s.kind === 'max' ? (s.left >= 0 ? `${fmt(s.left)} ${s.unit} left` : `${fmt(-s.left)} ${s.unit} over`) : (s.left > 0 ? `${fmt(s.left)} ${s.unit} to go` : 'reached');
-  const em = { added_sugar_g: '🍬', sodium_mg: '🧂', sat_fat_g: '🧈', fiber_g: '🌾', protein_g: '💪', cholesterol_mg: '🥚', carbs_g: '🍚', alcohol_g: '🍺', caffeine_mg: '☕', potassium_mg: '🍌', iron_mg: '🩸', calcium_mg: '🥛' }[s.id] || '🍽️';
+  const em = gi(LIM_ICON[s.id] || 'gauge');
   return `<div class="lim"><span class="ico">${em}</span><div class="grow"><div class="row between"><span style="font-weight:600">${s.name}</span><span class="num" style="color:${stateColor(s.state)};font-weight:650;font-size:14px;white-space:nowrap">${txt}</span></div><div class="mt8">${bar(s.pct, stateColor(s.state))}</div><div class="tiny num mt4">${fmt(s.have)} of ${fmt(s.val)} ${s.unit}</div></div></div>`;
 }
 function mealCard(k, m) {
   const list = (D.days[k] ? D.days[k].e : []).filter(e => e.meal === m[0]), t = sumEntries(list);
   const pct = S.goal.mealPct && S.goal.mealPct[m[0]] ? Math.round(Calc.target(k).kcal * S.goal.mealPct[m[0]] / 100) : null;
-  return `<div class="mealhead"><span class="ico lg warm">${MEAL_EMO[m[0]] || '🍽️'}</span><span class="h2">${m[1]}</span><span class="sub num">${list.length ? fmt(t.k) + (pct ? ' / ' + fmt(pct) : '') + ' kcal' : (pct ? 'aim ' + fmt(pct) + ' kcal' : '')}</span></div>
+  return `<div class="mealhead"><span class="ico lg warm">${MEAL_EMO[m[0]] || gi('plate')}</span><span class="h2">${m[1]}</span><span class="sub num">${list.length ? fmt(t.k) + (pct ? ' / ' + fmt(pct) : '') + ' kcal' : (pct ? 'aim ' + fmt(pct) + ' kcal' : '')}</span></div>
     ${list.length ? `<div class="tiny num" style="margin:-4px 4px 10px 62px">Protein ${fmt(t.p)} g · ${S.goal.netCarbs ? 'Net carbs' : 'Carbs'} ${fmt(S.goal.netCarbs ? Math.max(0, t.c - t.fb) : t.c)} g · Fat ${fmt(t.f)} g</div>` : ''}
     <div class="list">${list.map(e => { const et = entryTotals(e); return `<button class="item" data-act="entry" data-id="${e.id}"><span class="ico">${foodEmoji(e.n, e.grp)}</span><div class="grow"><div class="nm ell">${esc(e.n)}</div><div class="ds ell">${esc(portionText(e))}${e.b ? ' · ' + esc(e.b) : ''}</div></div><span class="kc">${fmt(et.k)}</span></button>`; }).join('')}
     <div class="item" style="min-height:52px"><button class="grow row c-acc" style="font-weight:650;gap:8px" data-act="add" data-meal="${m[0]}"><span class="add">+</span>Add food</button>${list.length ? `<button class="link" data-act="meal-menu" data-meal="${m[0]}">More</button>` : (hasMeal(addDays(k, -1), m[0]) ? `<button class="link" data-act="copy-yday" data-meal="${m[0]}">Same as yesterday</button>` : '')}</div></div>`;
@@ -421,7 +422,7 @@ function goodPicks(id) {
 function pickTile(it, kind) {
   const meta = pickMeta(it[0]); if (!meta) return '';
   const food = pickFood(meta.q), tag = food ? 'button' : 'div';
-  return `<${tag} class="pick ${kind}"${food ? ` data-act="food" data-id="${esc(food.id)}"` : ''}><span class="pic"><span>${esc(meta.emo || '🍽️')}</span><img src="img/food/${encodeURIComponent(it[0])}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(meta.n)}</b><small>${esc(it[1])}</small></${tag}>`;
+  return `<${tag} class="pick ${kind}"${food ? ` data-act="food" data-id="${esc(food.id)}"` : ''}><span class="pic"><span>${foodEmoji(meta.n, '')}</span><img src="img/food/${encodeURIComponent(it[0])}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(meta.n)}</b><small>${esc(it[1])}</small></${tag}>`;
 }
 function pickGrids(id) {
   const p = condPicks(id); if (!p) return '';
@@ -445,8 +446,8 @@ A.labs = () => Labs.list(); A['lab-add'] = () => Labs.open();
 /* ================= Me ================= */
 function pageMe() {
   const p = S.profile, kg = Calc.kg(), tg = Calc.target(), bmi = Calc.bmi(), mac = Calc.macros(), eta = Calc.etaWeeks();
-  const RI = { 'edit-goal': '🎯', 'edit-macros': '🥗', 'edit-meals': '🍱', limits: '🧂', 'edit-profile': '📏', weigh: '⚖️', 'health-setup': '⌚', 'photo-setup': '📷', 'fast-setup': '⏳', backup: '💾', restore: '📂', csv: '📄', about: '💛', conditions: '🌿', labs: '🧪', 'lab-add': '🧪', imp: '📥', units: '📐' };
-  const row = (act, name, ds, extra) => `<button class="item" data-act="${act}" ${extra || ''}>${RI[act] ? `<span class="ico">${RI[act]}</span>` : ''}<div class="grow"><div class="nm">${name}</div>${ds ? `<div class="ds">${ds}</div>` : ''}</div>${I.chev}</button>`;
+  const RI = { 'edit-goal': 'target', 'edit-macros': 'pie', 'edit-meals': 'rows', limits: 'gauge', 'edit-profile': 'ruler', weigh: 'scale', 'health-setup': 'watch', 'photo-setup': 'camera', 'fast-setup': 'timer', backup: 'save', restore: 'open', csv: 'file', about: 'heart', conditions: 'leaf', labs: 'flask', 'lab-add': 'flask', imp: 'inbox', units: 'ruler' };
+  const row = (act, name, ds, extra) => `<button class="item" data-act="${act}" ${extra || ''}>${RI[act] ? `<span class="ico">${gi(RI[act])}</span>` : ''}<div class="grow"><div class="nm">${name}</div>${ds ? `<div class="ds">${ds}</div>` : ''}</div>${I.chev}</button>`;
   const days = S.backupAt ? Math.floor((Date.now() - S.backupAt) / 864e5) : null;
   return `<div class="title">${esc(p.name || 'Me')}</div>
     <div class="three mt16"><div class="stat"><b>${kg ? fmt(wVal(kg), 1) : '–'}</b><span>${wUnit()} now</span></div><div class="stat"><b>${fmt(tg.kcal)}</b><span>kcal target</span></div><div class="stat"><b>${bmi ? fmt(bmi, 1) : '–'}</b><span>BMI</span></div></div>
@@ -536,7 +537,7 @@ function obPlan() {
     <div class="card mt12"><div class="eyebrow">Where they come from</div><div class="split mt12">${mac.map(x => `<i style="flex:${Math.max(1, pct(x[1], x[2]))};background-color:${x[3]}"></i>`).join('')}</div>
       <div class="row mt12">${mac.map(x => `<div class="macro"><b>${x[1]} g</b><small><em style="background:${x[3]}"></em>${x[0]} ${pct(x[1], x[2])}%</small></div>`).join('')}</div></div>
     ${by ? `<div class="card mt12"><div class="eyebrow">Your path</div><div class="path mt12"><div><b>${wFmt(Calc.kg())}</b><small>Today</small></div><div class="path-line"><i></i><span>${wk} week${wk === 1 ? '' : 's'}</span></div><div class="r"><b>${wFmt(g.targetKg)}</b><small>${MON[by.getMonth()]} ${by.getDate()}, ${by.getFullYear()}</small></div></div>${tg.floored ? `<div class="tiny mt12">Could be later, since the safe minimum slows the pace.</div>` : ''}</div>` : ''}
-    <div class="sect"><span class="h2">Daily limits</span></div><div class="ptiles">${limTile('added_sugar_g', '🍯')}${limTile('sodium_mg', '🧂')}${limTile('fiber_g', '🥬')}${limTile('sat_fat_g', '🧈')}${tile('💧', 'Water', fmt(g.waterMl) + ' ml')}</div>
+    <div class="sect"><span class="h2">Daily limits</span></div><div class="ptiles">${limTile('added_sugar_g', gi('sugar'))}${limTile('sodium_mg', gi('salt'))}${limTile('fiber_g', gi('wheat'))}${limTile('sat_fat_g', gi('butter'))}${tile(gi('drop'), 'Water', fmt(g.waterMl) + ' ml')}</div>
     ${Calc.held(tg.guard) ? `<div class="note warn mt12">${guardSay()}</div>` : ''}${tg.floored ? `<div class="note warn mt12">That pace would take you under ${fmt(Calc.floor())} kcal, so the target stays at the safe minimum.</div>` : ''}
     ${S.health.on ? '' : `<div class="note info mt12">This starts from a formula. Connect your Apple Watch in Me and Kain switches to what you really burn each day.</div>`}</div><button class="btn acc" data-act="ob-done">Let's start</button>`;
 }
