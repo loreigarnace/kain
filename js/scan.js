@@ -55,20 +55,22 @@ Scan.open = async function () {
 };
 Scan.close = function () { Scan.on = false; cancelAnimationFrame(Scan.raf); if (Scan.stream) { Scan.stream.getTracks().forEach(t => t.stop()); Scan.stream = null; } const el = $('#cam'); if (el) el.remove(); };
 Scan.lookup = async function (code) {
-  const gt = c => c && c.length === 12 ? '0' + c : c; const own = D.mine.find(f => f.code && gt(f.code) === gt(code)); if (own) return openFood(DB.byId[own.id] || own);
+  // where this result goes is fixed when the lookup starts, so a slow lookup cannot land in a later scan's place
+  const cb = Scan.then; Scan.then = null; const done = f => cb ? cb(f) : openFood(f);
+  const gt = c => c && c.length === 12 ? '0' + c : c; const own = D.mine.find(f => f.code && gt(f.code) === gt(code)); if (own) return done(DB.byId[own.id] || own);
   toast('Looking up ' + code + '…');
   try {
     let f = await OFF.byCode(code);
     if (!f && code.length === 12) f = await OFF.byCode('0' + code);
-    if (f) { f._t = normTxt(f.n + ' ' + f.b); DB.byId[f.id] = f; return openFood(f); }
-    Scan.notFound(code, false);
-  } catch (e) { Scan.notFound(code, true); }
+    if (f) { f._t = normTxt(f.n + ' ' + f.b); DB.byId[f.id] = f; return done(f); }
+    Scan.nfCb = cb; Scan.notFound(code, false);
+  } catch (e) { Scan.nfCb = cb; Scan.notFound(code, true); }
 };
 Scan.notFound = function (code, offline) {
   openSheet({ id: 'nf404', title: offline ? 'No connection' : 'Not in the list yet', body: () => `<div class="card"><p class="sub">${offline ? 'Barcode lookups need the internet. You can still add this product from its label.' : 'This product is not in the open database. Type its label once and Kain remembers it for every scan after.'}</p><p class="tiny mt8">Barcode ${esc(code)}</p></div>`, foot: () => `<button class="btn acc" data-act="scan-create" data-code="${esc(code)}">Add from the label</button>` });
 };
-A.scan = () => Scan.open();
+A.scan = () => { Scan.then = null; Scan.open(); };
 A['scan-close'] = () => Scan.close();
 A['scan-torch'] = () => { const t = Scan.stream && Scan.stream.getVideoTracks()[0]; if (!t) return; Scan.torch = !Scan.torch; t.applyConstraints({ advanced: [{ torch: Scan.torch }] }).catch(() => { }); };
 A['scan-type'] = () => { Scan.close(); let c = (prompt('Type the numbers under the barcode') || '').replace(/\D/g, ''); if (!c) return; if (!validGTIN(c)) { const x = Scan.expandUpcE(c); if (!x || !validGTIN(x)) return toast('That number does not look complete'); c = x; } Scan.lookup(c); };
-A['scan-create'] = el => { const code = el.dataset.code; ui.sheets.pop(); openFoodForm({ code }, 'New product', f => openFood(f)); };
+A['scan-create'] = el => { const code = el.dataset.code; ui.sheets.pop(); const cb = Scan.nfCb; Scan.nfCb = null; openFoodForm({ code }, 'New product', f => cb ? cb(f) : openFood(f)); };

@@ -9,7 +9,7 @@ function render() {
   const app = $('#app'); if (!app) return;
   if (!S.onboarded) { const o = $('.ob', app), top = o && o.classList.contains(Onb.at) ? o.scrollTop : 0; app.innerHTML = Onb.html(); if (top) $('.ob', app).scrollTop = top; return; }
   const page = $('.page', app), st = page && page.dataset.tab === ui.tab ? page.scrollTop : 0;
-  const body = ui.tab === 'today' ? pageToday() : ui.tab === 'progress' ? Progress.page() : ui.tab === 'guide' ? pageGuide() : pageMe();
+  const body = ui.tab === 'today' ? pageToday() : ui.tab === 'progress' ? Progress.page() : ui.tab === 'guide' ? pageGuide() : ui.tab === 'check' ? Check.page() : pageMe();
   const enter = ui.shown !== ui.tab + '|' + (ui.tab === 'today' ? ui.day : ''); ui.shown = ui.tab + '|' + (ui.tab === 'today' ? ui.day : '');
   app.innerHTML = `<div class="page${enter ? ' enter' : ''}" data-tab="${ui.tab}">${body}</div>${tabsHtml()}`;
   if (st) $('.page', app).scrollTop = st;
@@ -21,7 +21,8 @@ function countUp(root) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   root.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count; if (!isFinite(to) || Math.abs(to) < 2) return; const t0 = performance.now(), dur = 900; const tick = t => { if (!el.isConnected) return; const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(tick); else el.textContent = fmt(to); }; el.textContent = '0'; requestAnimationFrame(tick); });
 }
-const tabsHtml = () => `<nav class="tabs">${[['today', 'Today', I.today], ['progress', 'Progress', I.chart]].map(tabBtn).join('')}<button class="fab" data-act="add" aria-label="Add food">${I.plus}</button>${[['guide', 'Guide', I.leaf], ['me', 'Me', I.me]].map(tabBtn).join('')}</nav>`;
+const I_CHECK = '<svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8.500 12.500l2.500 2.500 4.500-5.500"/></svg>';
+const tabsHtml = () => `<nav class="tabs">${[['today', 'Today', I.today], ['progress', 'Progress', I.chart], ['check', 'Check', I_CHECK], ['guide', 'Guide', I.leaf], ['me', 'Me', I.me]].map(tabBtn).join('')}${ui.tab === 'today' ? `<button class="fab" data-act="add" aria-label="Add food">${I.plus}</button>` : ''}</nav>`;
 const tabBtn = t => `<button class="tab" data-act="tab" data-tab="${t[0]}" aria-current="${ui.tab === t[0]}">${t[2]}<span>${t[1]}</span></button>`;
 A.tab = el => { ui.tab = el.dataset.tab; render(); $('.page').scrollTop = 0; };
 
@@ -386,8 +387,8 @@ function pageGuide() {
   const labRows = ids.slice(0, 6).map(id => { const L = Guide.labInfo(id), st = Guide.labStatus(id, latest[id]); if (!L) return ''; return `<div class="item"><div class="grow"><div class="nm">${esc(L.name)}</div><div class="ds ${st && st.urgent ? 'c-bad' : ''}">${st && st.urgent ? esc(st.urgent) : nice(latest[id].d)}</div></div><span class="kc">${fmt(latest[id].v, 2)} <span class="tiny">${esc(latest[id].u || '')}</span></span>${st && st.label ? `<span class="pill ${Guide.color(st.label)}">${esc(st.label)}</span>` : ''}</div>`; }).join('');
   const gen = Guide.cond('general');
   return `<div class="title">Guide</div><p class="sub mt4">How to eat for your body. A guide, not a diagnosis.</p>
-    <div class="sect"><span class="h2">Check a food</span></div><div class="search">${I.search}<input class="input" placeholder="Is this okay for me?" autocomplete="off" data-in="gq" value="${esc(ui.gq)}"></div><div id="gres" class="mt12">${gqHtml(ui.gq)}</div>
-    <button class="card scanlab mt16" data-act="lab-add"><span class="ico">${I.camera}</span><div class="grow"><b>Add a lab result</b><div class="sub">Upload the PDF or take a photo. Your guide adjusts to it.</div></div>${I.chev}</button>
+    <button class="card scanlab mt16" data-act="tab" data-tab="check"><span class="ico">${I_CHECK}</span><div class="grow"><b>Check a food</b><div class="sub">Scan or type it before you eat it.</div></div>${I.chev}</button>
+    <button class="card scanlab mt12" data-act="lab-add"><span class="ico">${I.camera}</span><div class="grow"><b>Add a lab result</b><div class="sub">Upload the PDF or take a photo. Your guide adjusts to it.</div></div>${I.chev}</button>
     ${ids.length ? `<div class="sect"><span class="h2">Your latest results</span><button class="link" data-act="labs">All results</button></div><div class="list tone-b">${labRows}</div>` : ''}
     ${links.map(l => { const c = l.condition && Guide.cond(l.condition), on = c && (S.conditions.includes(c.id) || (S.linkOk || []).includes(c.id)); return `<div class="note ${Guide.color(l.label) === 'bad' ? 'bad' : 'warn'} mt12"><b>${esc(l.name)} is ${esc(l.label)}.</b> ${esc(l.note || '')}${c && l.confirm && !on ? `<button class="btn small mt8" data-act="link-ok" data-id="${c.id}">Use the ${esc(c.name)} food guide</button>` : c && on ? `<div class="tiny mt4">The ${esc(c.name)} guide is on.</div>` : ''}</div>`; }).join('')}
     <div class="sect"><span class="h2">Eating for</span><button class="link" data-act="conditions">Change</button></div>
