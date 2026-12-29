@@ -3,7 +3,7 @@
    in the shot; the NUTRITION then comes from Kain's own food list, not from the model. The person reviews and
    corrects every item before anything is logged, and Kain remembers the corrections as their usual portions.
    The photo goes to a small relay (no key on the phone, nobody pays); without the relay the scan is manual. */
-const Photo = { RELAY: '', state: null };
+const Photo = { RELAY: 'https://kain-scan.loreigarnace.workers.dev', state: null }; // free reader, code in ~/sakto/relay
 Photo.url = () => S.scan.url || Photo.RELAY;
 Photo.ready = () => !!Photo.url();
 Photo.shrink = async function (file, max) {
@@ -56,7 +56,8 @@ Photo.take = async function (file) {
   try {
     const im = await Photo.shrink(file, 1280); st.img = im.url; renderSheets();
     if (!Photo.ready()) { st.busy = false; st.manual = true; return renderSheets(); }
-    const r = await fetch(Photo.url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'meal', img: im.b64, hint: st.note || '' }), redirect: 'follow' });
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+    const r = await fetch(Photo.url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'meal', img: im.b64, hint: st.note || '' }), redirect: 'follow', signal: ctl.signal }); clearTimeout(tm);
     const d = await r.json(); if (!d || !d.ok) throw new Error((d && d.why) || 'relay');
     Photo.fill(d); st.busy = false;
   } catch (e) { st.busy = false; st.err = String(e && e.message || ''); st.manual = true; }
@@ -108,6 +109,6 @@ A['ph-log'] = () => {
   rows.forEach(r => { const e = makeEntry(r.food, r.g, r.it.measure && !/\d\s*g\b/.test(r.it.measure) ? r.it.measure : '', 1, st.meal); e.lab = ''; logEntry(ui.day, e, r.food.src === 'scan' ? null : r.food); });
   Photo.state = null; closeSheet(true); toast(rows.length + ' item' + (rows.length > 1 ? 's' : '') + ' logged');
 };
-A['photo-setup'] = () => openSheet({ id: 'photo-setup', title: 'Photo meal scan', body: () => `<div class="card"><div class="row between"><b>Automatic reading</b><span class="pill ${Photo.ready() ? 'good' : 'mute'}">${Photo.ready() ? 'On' : 'Off'}</span></div><p class="sub mt8">${Photo.ready() ? 'A photo is sent to the shared Kain relay, read, and not kept. Nutrition numbers come from the food list on your phone.' : 'Right now a scan works through the AI app you already have: Kain gives you the question to paste, and reads the answer back in. Nutrition numbers always come from the food list on your phone.'}</p></div><div class="note info mt12">A photo can name foods well, but weight from a picture is always an estimate. The scan shows a likely range for each item and lets you correct it; your corrections become your usual portions.</div><details class="fold mt12"><summary>Relay link</summary><div class="fold-in"><input id="relay" class="input" placeholder="https://…" value="${esc(S.scan.url)}" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn small ghost mt8" data-act="relay-save">Save</button></div></details>` });
+A['photo-setup'] = () => openSheet({ id: 'photo-setup', title: 'Photo meal scan', body: () => `<div class="card"><div class="row between"><b>Automatic reading</b><span class="pill ${Photo.ready() ? 'good' : 'mute'}">${Photo.ready() ? 'On' : 'Off'}</span></div><p class="sub mt8">${Photo.ready() ? 'The photo is sent to the free Kain reader, read, and not kept. Nutrition numbers come from the food list on your phone.' : 'Right now a scan works through the AI app you already have: Kain gives you the question to paste, and reads the answer back in. Nutrition numbers always come from the food list on your phone.'}</p></div><div class="note info mt12">A photo can name foods well, but weight from a picture is always an estimate. The scan shows a likely range for each item and lets you correct it; your corrections become your usual portions.</div><details class="fold mt12"><summary>Relay link</summary><div class="fold-in"><input id="relay" class="input" placeholder="https://…" value="${esc(S.scan.url)}" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn small ghost mt8" data-act="relay-save">Save</button></div></details>` });
 A['relay-save'] = () => { const v = $('#relay').value.trim(); if (v && !/^https:\/\//.test(v)) return toast('The link starts with https://'); S.scan.url = v; saveS(); renderSheets(true); toast('Saved'); };
 document.addEventListener('change', ev => { const t = ev.target; if ((t.id === 'file-photo' || t.id === 'file-pick') && t.files[0]) { Photo.take(t.files[0]); t.value = ''; } });
