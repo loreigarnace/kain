@@ -49,7 +49,7 @@ function balanceCard(k, bal) {
   const col = bal.state === 'even' ? 'var(--good)' : bal.state === 'deficit' ? 'var(--fat)' : 'var(--warn)';
   const sub = isT ? (b.src === 'watch-today' ? `Watch so far ${fmt(b.soFar)} kcal. Full day expected ${fmt(b.total)}.` : src ? 'From your usual days on the watch.' : 'Estimated from your height, weight and age.') : (b.src === 'watch-part' ? 'Your watch sent only part of this day, so resting energy is estimated.' : src ? 'Measured by your watch.' : 'Estimated from your height, weight and age.');
   const note = bal.eaten < 300 ? 'Log your meals to see where the day lands.' : bal.state === 'even' ? 'Eating about what you burn. Weight holds.' : `${isT ? 'If the day ends here: about ' : 'About '}${kgTxt(bal.kg)} of body weight.`;
-  return `<button class="card mt12" data-act="burn-info" style="width:100%;text-align:left"><div class="row between"><div class="eyebrow">Energy balance</div><span class="pill" style="background:${col}1f;color:${col}">${word}${bal.state === 'even' ? '' : ' ' + fmt(Math.abs(bal.diff))}</span></div>
+  return `<button class="card tone-e mt12" data-act="burn-info" style="width:100%;text-align:left"><div class="row between"><div class="eyebrow">Energy balance</div><span class="pill" style="background:${col}1f;color:${col}">${word}${bal.state === 'even' ? '' : ' ' + fmt(Math.abs(bal.diff))}</span></div>
     <div class="row mt12" style="gap:0"><div class="grow"><div class="mid">${fmt(bal.eaten)}</div><div class="tiny">eaten</div></div><div class="grow"><div class="mid">${fmt(b.total)}</div><div class="tiny">burned${src ? ' · watch' : ''}</div></div><div class="grow"><div class="mid">${fmt(b.active)}</div><div class="tiny">of it active</div></div></div>
     ${(() => { const mx = Math.max(b.total, bal.eaten, 1) * 1.08; return `<div class="track mt16"><i style="width:${clamp(bal.eaten / mx, 0, 1) * 100}%;background-color:${col}"></i><u style="left:calc(${clamp(b.total / mx, 0, 1) * 100}% - 1.5px)"></u></div><div class="row between tiny mt8"><span>Eaten</span><span>The line is what you burn</span></div>`; })()}
     <div class="sub mt12">${note}</div><div class="tiny mt4">${sub}</div></button>`;
@@ -66,7 +66,7 @@ function limitsCard(k) {
   const st = Guide.status(k), order = ['added_sugar_g', 'sodium_mg', 'sat_fat_g', 'fiber_g', 'protein_g', 'cholesterol_mg', 'carbs_g', 'alcohol_g', 'caffeine_mg', 'potassium_mg'];
   const show = st.filter(s => s.kind === 'max' || s.id === 'fiber_g' || s.id === 'protein_g').sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).slice(0, 4);
   if (!show.length) return '';
-  return `<div class="sect"><span class="h2">Your limits</span><button class="link" data-act="limits">See all</button></div><div class="card"><div class="stack">${show.map(limitRow).join('')}</div></div>`;
+  return `<div class="sect"><span class="h2">Your limits</span><button class="link" data-act="limits">See all</button></div><div class="card tone-l"><div class="stack">${show.map(limitRow).join('')}</div></div>`;
 }
 function limitRow(s) {
   const txt = s.kind === 'max' ? (s.left >= 0 ? `${fmt(s.left)} ${s.unit} left` : `${fmt(-s.left)} ${s.unit} over`) : (s.left > 0 ? `${fmt(s.left)} ${s.unit} to go` : 'reached');
@@ -85,7 +85,7 @@ const hasMeal = (k, meal) => !!(D.days[k] && D.days[k].e.some(e => e.meal === me
 const portionText = e => { if (e.src === 'import') return 'Whole meal'; const q = e.q && e.q !== 1 ? rnd(e.q, 2) + ' × ' : ''; return e.lab && !/^1 g$|^100 g$/.test(e.lab) ? `${q}${e.lab} · ${fmt(e.g)} g` : `${fmt(e.g)} g`; };
 function waterCard(k) {
   const w = (D.days[k] || {}).w || 0, goal = S.goal.waterMl || 2000;
-  return `<div class="sect"><span class="h2">Water</span><span class="sub num">${fmt(w)} / ${fmt(goal)} mL</span></div><div class="card"><div>${bar(w / goal, 'var(--wat)', true)}</div><div class="row mt12" style="gap:8px">${[250, 350, 500].map(v => `<button class="btn ghost small grow" data-act="water" data-ml="${v}">+${v}</button>`).join('')}<button class="btn ghost small" data-act="water-edit">Edit</button></div></div>`;
+  return `<div class="sect"><span class="h2">Water</span><span class="sub num">${fmt(w)} / ${fmt(goal)} mL</span></div><div class="card tone-w"><div>${bar(w / goal, 'var(--wat)', true)}</div><div class="row mt12" style="gap:8px">${[250, 350, 500].map(v => `<button class="btn ghost small grow" data-act="water" data-ml="${v}">+${v}</button>`).join('')}<button class="btn ghost small" data-act="water-edit">Edit</button></div></div>`;
 }
 function fastCard() {
   if (!S.fast.on) return ''; const f = S.fast;
@@ -240,20 +240,69 @@ A['food-edit'] = () => openFoodForm(formFromFood(fs.food), 'Edit food', afterFix
 A['food-fix'] = () => { const v = formFromFood(fs.food); v.id = ''; openFoodForm(v, 'Fix my copy', afterFix()); };
 
 /* ----- several foods from one sentence ----- */
-const SAY_N = { a: 1, an: 1, one: 1, isa: 1, isang: 1, usa: 1, two: 2, dalawa: 2, dalawang: 2, duha: 2, three: 3, tatlo: 3, tatlong: 3, tulo: 3, four: 4, apat: 4, upat: 4, half: 0.5, kalahati: 0.5, kalahating: 0.5 };
-function parseFoods(text) {
-  return String(text || '').toLowerCase().split(/\n|(?<!\d),|,(?!\d{3}(?!\d))|\+|;|\band\b|\bat\b|\bug\b|\bwith\b/).map(part => {
-    let w = part.trim().replace(/^(\d+)\s+(\d+)\/(\d+)/, (m, a, b, c) => String(+a + b / c)).replace(/(\d)(kg|kilos?|g|grams?|ml|cups?|tbsp|tsp|pcs?)\b/, '$1 $2').split(/\s+/).filter(Boolean); if (!w.length) return null;
-    let q = null; const f = /^(\d+)\/(\d+)$/.exec(w[0]);
-    if (f) { q = +f[1] / +f[2]; w.shift(); } else if (SAY_N[w[0]] != null) q = SAY_N[w.shift()]; else if (/^[\d.,]+$/.test(w[0])) q = num(w.shift().replace(/,(?=\d{3})/g, ''));
-    if (w[0] === 'a' || w[0] === 'an' || (q != null && w[0] === 'ka')) { w.shift(); }
-    let unit = ''; const u = /^(kg|kilos?|ml|tsp|teaspoons?|g|grams?|cups?|tasa|tbsp|tablespoons?|pcs?|pieces?|piraso|slices?|bowls?|glass(?:es)?)$/.exec(w[0] || ''); if (u && w.length > 1) { unit = u[1]; w.shift(); }
-    if (w[0] === 'of' || w[0] === 'na' || w[0] === 'ng') w.shift();
-    const name = w.join(' '); if (!name) return null;
-    const food = DB.match(name, 1)[0] || null; let g = 0;
-    if (food) { const ps = DB.portions(food), n = q == null ? 1 : q; if (/^(g|grams?|ml)$/.test(unit)) g = n; else if (/^k/.test(unit)) g = n * 1000; else if (/^(tsp|teaspoon)/.test(unit)) g = n * 5; else { const rx = /^(cup|tasa)/.test(unit) ? /cup/i : /^(tbsp|table)/.test(unit) ? /tbsp|tablespoon/i : /^(pc|piece|piraso)/.test(unit) ? /piece|pc|medium|large|whole/i : /^slice/.test(unit) ? /slice/i : /^bowl/.test(unit) ? /bowl/i : /^glass/.test(unit) ? /glass|cup/i : !unit && q != null ? /\b(large|medium|piece|pc)\b|^1 (egg|banana)\b/i : null; const hit = rx && ps.find(p => rx.test(p[0])); g = n * (hit ? hit[1] : DB.defaultPortion(food).g); } }
-    return { it: { name, measure: '' }, food, cands: food ? DB.match(name, 5) : [], g: Math.round(g), on: !!food };
-  }).filter(Boolean);
+const SAY_N = { a: 1, an: 1, one: 1, isa: 1, isang: 1, usa: 1, two: 2, dalawa: 2, dalawang: 2, duha: 2, three: 3, tatlo: 3, tatlong: 3, tulo: 3, four: 4, apat: 4, upat: 4, five: 5, lima: 5, limang: 5, six: 6, anim: 6, seven: 7, pito: 7, eight: 8, walo: 8, nine: 9, siyam: 9, ten: 10, sampu: 10, half: 0.5, kalahati: 0.5, kalahating: 0.5 };
+const SAY_UNIT = /^(kg|kilos?|ml|l|lit(?:er|re)s?|oz|ounces?|lbs?|pounds?|tsp|teaspoons?|g|grams?|cups?|tasa|tbsp|tablespoons?|pcs?|pieces?|piraso|slices?|bowls?|glass(?:es)?|baso|packs?|sachets?|cans?|bottles?|sticks?|cloves?|servings?|orders?)$/;
+const SAY_STOP = /^(na|ng|sa|nga|may|of|the|my|some|po|ko|yung|ang|mga|for|din|rin|lang|then|also|i|had|ate|have|kumain|ako|um|uh|breakfast|lunch|dinner|snack|merienda|almusal|tanghalian|hapunan|today|kanina|this|morning)$/;
+const SAY_PREP = /^(large|medium|small|fresh|freshly|chopped|minced|sliced|diced|grated|crushed|peeled|boneless|skinless|extra|to|taste|about|around|mga)$/;
+const sayNum = w => { const f = /^(\d+)\/(\d+)$/.exec(w || ''); return f ? (+f[2] ? +f[1] / +f[2] : null) : /^\d[\d.,]*$/.test(w || '') ? num(w.replace(/,(?=\d{3})/g, '')) : SAY_N[w] != null ? SAY_N[w] : null; };
+/* Speech has no commas. "scrambled egg one cup rice two bananas" is cut where a new amount starts;
+   "rice one cup chicken two pieces" (it ends on an amount) is cut after each amount instead. */
+function sayCut(w) {
+  const L = w.length, isN = i => i >= 0 && i < L && sayNum(w[i]) != null && w[i] !== 'a' && w[i] !== 'an', pct = i => /^(percent|%)$/.test(w[i + 1] || ''), out = []; let cur = [];
+  if (L > 1 && sayNum(w[0]) == null && (isN(L - 1) || (SAY_UNIT.test(w[L - 1]) && isN(L - 2)))) {
+    for (let i = 0; i < L; i++) { if (isN(i) && cur.length && !/^(in|n)$/.test(w[i - 1]) && !pct(i)) { const seg = [w[i]]; if (SAY_UNIT.test(w[i + 1] || '')) seg.push(w[++i]); out.push(seg.concat(cur)); cur = []; } else cur.push(w[i]); }
+    if (cur.length) out.push(cur); return out;
+  }
+  for (let i = 0; i < L; i++) {
+    const t = w[i], prev = w[i - 1], next = w[i + 1], art = t === 'a' || t === 'an';
+    if (cur.length && sayNum(t) != null && sayNum(prev) == null && !/^(in|n|kalahati)$/.test(prev) && next != null && !(art && next === 'la') && !pct(i)) { out.push(cur); cur = []; }
+    cur.push(t);
+  }
+  if (cur.length) out.push(cur); return out;
+}
+const sayGrams = (food, q, unit) => { const ps = DB.portions(food), n = q == null ? 1 : q; unit = unit || ''; if (/^(g|grams?|ml)$/.test(unit)) return n; if (/^k/.test(unit)) return n * 1000; if (/^(l|lit)/.test(unit) && !/^lb/.test(unit)) return n * 1000; if (/^(oz|ounce)/.test(unit)) return n * 28.35; if (/^(lb|pound)/.test(unit)) return n * 453.6; if (/^(tsp|teaspoon)/.test(unit)) return n * 5;
+  const rx = /^(cup|tasa)/.test(unit) ? /cup/i : /^(tbsp|table)/.test(unit) ? /tbsp|tablespoon/i : /^(pc|piece|piraso)/.test(unit) ? /piece|pc|medium|large|whole/i : /^slice/.test(unit) ? /slice/i : /^bowl/.test(unit) ? /bowl/i : /^(glass|baso)/.test(unit) ? /glass|cup/i : /^(pack|sachet)/.test(unit) ? /pack|sachet|pouch/i : /^can/.test(unit) ? /\bcan\b/i : /^bottle/.test(unit) ? /bottle/i : /^stick/.test(unit) ? /stick/i : /^clove/.test(unit) ? /clove/i : !unit && q != null ? /\b(large|medium|piece|pc)\b|^1 (egg|banana)\b/i : null;
+  const hit = rx && ps.find(p => rx.test(p[0])); return n * (hit ? hit[1] : DB.defaultPortion(food).g); };
+// a food that can be pulled out of a run of words: every word whole in its text, and a single word must be in its name
+const sayHit = words => { const f = DB.match(words.join(' '), 1)[0]; if (!f) return null; const has = (t, x) => t.includes(' ' + x + ' ') || (x.length > 3 && x.endsWith('s') && t.includes(' ' + x.slice(0, -1) + ' ')) || t.includes(' ' + x + 's '); const t = ' ' + f._t + ' ', nm = ' ' + normTxt(f.n + ' ' + (f.loc || '')) + ' ';
+  return words.every(x => has(t, x)) && (words.length > 1 || (words[0].length > 2 && has(nm, words[0]))) ? f : null; };
+/* loose: spoken or typed in one breath (cut on amounts, pull foods out of a run of words). Without it, one part is one food. */
+function parseFoods(text, loose) {
+  const rows = [], row = (name, food, q, unit) => rows.push({ it: { name, measure: '' }, food, cands: food ? DB.match(name, 5) : [], g: food ? Math.round(sayGrams(food, q, unit)) : 0, on: !!food, q, unit });
+  const find = name => DB.match(name, 1)[0] || null;
+  const put = (w, q, unit) => {
+    for (let guard = 0; guard < 80; guard++) {
+      while (w.length && SAY_STOP.test(w[0])) w = w.slice(1);
+      while (w.length > 1 && SAY_STOP.test(w[w.length - 1])) w = w.slice(0, -1);
+      if (!w.length || w.every(x => sayNum(x) != null || !/[a-z\u00c0-\uffff]/.test(x))) return;
+      const name = w.join(' '), lean = w.filter(x => !SAY_PREP.test(x)), whole = find(name) || (lean.length && lean.length < w.length ? find(lean.join(' ')) : null);
+      if (!lean.length) return;
+      if (whole) return row(name, whole, q, unit);
+      if (!loose) { let f = null; for (let i = 1; i < lean.length && !f; i++) f = find(lean.slice(i).join(' ')); return row(name, f, q, unit); }  // "extra virgin olive oil" is olive oil
+      if (lean.length < w.length) { w = lean; continue; }
+      if (w.length === 1) return row(name, DB.search(name, 1)[0] || null, q, unit);
+      let n = Math.min(w.length - 1, 6), f = null; for (; n >= 1; n--) if ((f = sayHit(w.slice(0, n)))) break;
+      if (f) { row(w.slice(0, n).join(' '), f, q, unit); w = w.slice(n); }
+      else { const last = rows[rows.length - 1]; if (last && last.miss) last.it.name += ' ' + w[0]; else { row(w[0], null, q, unit); rows[rows.length - 1].miss = true; } w = w.slice(1); }  // not a food: keep it as a not-found line and go on
+      q = null; unit = '';
+    }
+  };
+  const FR = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3' };
+  String(text || '').slice(0, 3000).toLowerCase().replace(/[½¼¾⅓⅔]/g, c => ' ' + FR[c] + ' ').replace(/^[ \t]*(?:\d+[.)]|[-•*])[ \t]+/gm, '').replace(/(?:[\d.\/]+\s+)?[a-z]+\s*\((\d+(?:\.\d+)?)\s*(g|ml|grams?)\)/g, '$1 $2').replace(/\b\d+\s*(?:percent\b|%)\s*/g, '').replace(/[.!?](?=\s|$)/g, ',').replace(/\b(\d+|one|two|three|four|five|isa|dalawa|tatlo)\s+(?:and a half|at kalahati)\b/g, (m, x) => String(sayNum(x) + 0.5))
+    .split(/\n|(?<!\d),|,(?!\d{3}(?!\d))|\+|;|\band\b|\bat\b|\bug\b|\bwith\b|\bthen\b|\btapos\b|\bsaka\b|\btsaka\b|\bpati\b|\bplus\b/).forEach(part => {
+      const w0 = part.trim().replace(/^(\d+)\s+(\d+)\/(\d+)/, (m, a, b, c) => String(+a + b / c)).replace(/(\d)(kg|kilos?|g|grams?|ml|l|oz|lbs?|cups?|tbsp|tsp|pcs?)\b/g, '$1 $2').split(/\s+/).filter(Boolean);
+      (loose ? sayCut(w0) : [w0]).forEach(w => {
+        w = w.slice(); while (w.length > 1 && SAY_STOP.test(w[0])) w.shift();
+        if (w.length === 1 && SAY_N[w[0]] != null) return;
+        let q = null; if (sayNum(w[0]) != null && (w.length > 1 || /^\d/.test(w[0]))) q = sayNum(w.shift());
+        if (q === 0.5 && w.length > 1 && w[0] === 'a') w.shift();                            // half a cup
+        if (w.length > 1 && (w[0] === 'a' || w[0] === 'an' || (q != null && w[0] === 'ka'))) w.shift();
+        let unit = ''; if (SAY_UNIT.test(w[0] || '') && (w.length > 1 || q != null)) unit = w.shift();
+        if (!w.length) { const last = rows[rows.length - 1]; if (unit && last && last.food && last.q == null && !last.unit) { last.q = q; last.unit = unit; last.g = Math.round(sayGrams(last.food, q, unit)); } return; }  // "chicken breast, 200 g"
+        put(w, q, unit);
+      });
+    });
+  rows.forEach(r => delete r.miss); return rows;
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SAY_LANGS = [['', 'Phone language'], ['en-US', 'English'], ['fil-PH', 'Filipino'], ['es-ES', 'Spanish'], ['id-ID', 'Indonesian'], ['ms-MY', 'Malay'], ['zh-CN', 'Chinese'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['hi-IN', 'Hindi'], ['ar-SA', 'Arabic'], ['fr-FR', 'French'], ['pt-BR', 'Portuguese']];
@@ -272,7 +321,7 @@ const Mic = { rec: null, on: false, base: '',
 A.say = () => openSheet({ id: 'say', title: 'What did you eat?', focus: SR ? null : '#say-t', body: () => `<textarea id="say-t" class="input" rows="4" placeholder="2 eggs, 1 cup rice and a banana"></textarea>${SR ? `<div class="say-row mt8"><button class="btn small mic" id="say-mic" data-act="say-mic"><i></i><span>Speak</span></button><select class="input" data-in="say-lang" aria-label="Language you will speak">${SAY_LANGS.map(([v, n]) => `<option value="${v}"${(S.sayLang || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div><p class="tiny mt8" id="say-note">Tap Speak and say your meal. You check every item before it is logged.</p>` : `<p class="tiny mt8">Tap the microphone on your keyboard to say it. You check every item before it is logged.</p>`}`, foot: () => `<button class="btn acc" data-act="say-go">Find these foods</button>` });
 A['say-mic'] = () => { Mic.on ? Mic.stop() : Mic.start(); };
 IN['say-lang'] = el => { S.sayLang = el.value; saveS(); if (Mic.on) Mic.stop(); };
-A['say-go'] = () => { if (Mic.on) Mic.stop(); const rows = parseFoods($('#say-t').value); if (!rows.length) return toast('Type at least one food'); Photo.state = { busy: false, rows, img: '', meal: ui.addMeal || mealByClock(), note: '', typed: true }; ui.sheets.pop(); Photo.review(); };
+A['say-go'] = () => { if (Mic.on) Mic.stop(); const rows = parseFoods($('#say-t').value, true); if (!rows.length) return toast('Type at least one food'); Photo.state = { busy: false, rows, img: '', meal: ui.addMeal || mealByClock(), note: '', typed: true }; ui.sheets.pop(); Photo.review(); };
 
 /* ----- meals: copy, save, repeat ----- */
 A['copy-yday'] = el => { const m = el.dataset.meal, src = (D.days[addDays(ui.day, -1)] || { e: [] }).e.filter(e => e.meal === m); src.forEach(e => day(ui.day).e.push(Object.assign({}, e, { id: uid(), t: Date.now() }))); saveDay(ui.day); if (ui.sheets.length) closeSheet(); else render(); toast('Copied from yesterday'); };
@@ -338,8 +387,8 @@ function pageGuide() {
   const gen = Guide.cond('general');
   return `<div class="title">Guide</div><p class="sub mt4">How to eat for your body. A guide, not a diagnosis.</p>
     <div class="sect"><span class="h2">Check a food</span></div><div class="search">${I.search}<input class="input" placeholder="Is this okay for me?" autocomplete="off" data-in="gq" value="${esc(ui.gq)}"></div><div id="gres" class="mt12">${gqHtml(ui.gq)}</div>
-    <div class="sect"><span class="h2">Lab results</span><button class="link" data-act="labs">${ids.length ? 'All results' : ''}</button></div>
-    <div class="list">${labRows}<button class="item c-acc" style="font-weight:650" data-act="lab-add"><span class="add">+</span>Scan or type a result</button></div>
+    <button class="card scanlab mt16" data-act="lab-add"><span class="ico">${I.camera}</span><div class="grow"><b>Add a lab result</b><div class="sub">Upload the PDF or take a photo. Your guide adjusts to it.</div></div>${I.chev}</button>
+    ${ids.length ? `<div class="sect"><span class="h2">Your latest results</span><button class="link" data-act="labs">All results</button></div><div class="list tone-b">${labRows}</div>` : ''}
     ${links.map(l => { const c = l.condition && Guide.cond(l.condition), on = c && (S.conditions.includes(c.id) || (S.linkOk || []).includes(c.id)); return `<div class="note ${Guide.color(l.label) === 'bad' ? 'bad' : 'warn'} mt12"><b>${esc(l.name)} is ${esc(l.label)}.</b> ${esc(l.note || '')}${c && l.confirm && !on ? `<button class="btn small mt8" data-act="link-ok" data-id="${c.id}">Use the ${esc(c.name)} food guide</button>` : c && on ? `<div class="tiny mt4">The ${esc(c.name)} guide is on.</div>` : ''}</div>`; }).join('')}
     <div class="sect"><span class="h2">Eating for</span><button class="link" data-act="conditions">Change</button></div>
     ${cs.length ? cs.map((c, i) => condFold(c, i === 0)).join('') : `<button class="card row" style="width:100%;text-align:left" data-act="conditions"><div class="grow"><b>Tell Kain about your health</b><div class="sub">PCOS, blood sugar, blood pressure, uric acid and more. Limits and food flags adjust to match.</div></div>${I.chev}</button>`}
@@ -395,7 +444,7 @@ A.labs = () => Labs.list(); A['lab-add'] = () => Labs.open();
 /* ================= Me ================= */
 function pageMe() {
   const p = S.profile, kg = Calc.kg(), tg = Calc.target(), bmi = Calc.bmi(), mac = Calc.macros(), eta = Calc.etaWeeks();
-  const RI = { 'edit-goal': '🎯', 'edit-macros': '🥗', 'edit-meals': '🍱', limits: '🧂', 'edit-profile': '📏', weigh: '⚖️', 'health-setup': '⌚', 'photo-setup': '📷', 'fast-setup': '⏳', backup: '💾', restore: '📂', csv: '📄', about: '💛', conditions: '🌿', labs: '🧪', units: '📐' };
+  const RI = { 'edit-goal': '🎯', 'edit-macros': '🥗', 'edit-meals': '🍱', limits: '🧂', 'edit-profile': '📏', weigh: '⚖️', 'health-setup': '⌚', 'photo-setup': '📷', 'fast-setup': '⏳', backup: '💾', restore: '📂', csv: '📄', about: '💛', conditions: '🌿', labs: '🧪', 'lab-add': '🧪', imp: '📥', units: '📐' };
   const row = (act, name, ds, extra) => `<button class="item" data-act="${act}" ${extra || ''}>${RI[act] ? `<span class="ico">${RI[act]}</span>` : ''}<div class="grow"><div class="nm">${name}</div>${ds ? `<div class="ds">${ds}</div>` : ''}</div>${I.chev}</button>`;
   const days = S.backupAt ? Math.floor((Date.now() - S.backupAt) / 864e5) : null;
   return `<div class="title">${esc(p.name || 'Me')}</div>
@@ -409,14 +458,14 @@ function pageMe() {
       ${row('edit-profile', 'Body details', `${p.sex === 'M' ? 'Male' : 'Female'} · ${hTxt(p.cm)} · ${Calc.age()} years`)}
       ${row('weigh', 'Log weight', kg ? 'Last: ' + wFmt(kg) : '')}</div>
     <div class="sect"><span class="h2">Connections</span></div><div class="list">
-      ${row('health-setup', 'Apple Health and watch', S.health.on ? 'Connected' + (S.health.last ? ' · last update ' + new Date(S.health.last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '') : 'Bring in active and resting energy')}
+      ${row('lab-add', 'Add a lab result', 'Upload the PDF or take a photo')}${row('health-setup', 'Apple Health and watch', S.health.on ? 'Connected' + (S.health.last ? ' · last update ' + new Date(S.health.last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '') : 'Bring in active and resting energy')}
       ${row('photo-setup', 'Photo meal scan', Photo.ready() ? 'Automatic' : 'Through your AI app')}
       ${row('fast-setup', 'Fasting timer', S.fast.on ? S.fast.hours + '-hour fast' : 'Off')}</div>
     <div class="sect"><span class="h2">Your data</span></div><div class="list">
       ${row('backup', 'Save a backup file', days == null ? 'Never saved. Your entries live only on this phone.' : days === 0 ? 'Saved today' : 'Last saved ' + days + ' day' + (days > 1 ? 's' : '') + ' ago')}
-      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'From another tracker\'s export file')}${row('csv', 'Export diary as a spreadsheet')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
+      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
 }
-A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.imp = () => $('#file-imp').click(); A['imp-unit'] = el => { Imp.lb = el.dataset.v === '1'; renderSheets(); }; A['imp-go'] = () => Imp.go(); A.csv = () => csvExport();
+A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.imp = () => Imp.intro(); A['imp-pick'] = () => $('#file-imp').click(); A['imp-unit'] = el => { Imp.lb = el.dataset.v === '1'; renderSheets(); }; A['imp-go'] = () => Imp.go(); A.csv = () => csvExport();
 A.about = () => openSheet({ id: 'about', title: 'About Kain', body: () => `<div class="card"><p class="sub">Kain is a free, personal food and energy tracker. Nothing you log leaves this phone unless you turn on a connection.</p></div><div class="sect"><span class="h2">Where the numbers come from</span></div><div class="card"><ul class="plain"><li>Generic foods: USDA FoodData Central (public domain).</li><li>Filipino dishes and other world dishes: worked out from usual recipes using those same ingredient values. They are marked as estimates.</li><li>Packaged foods and barcodes: Open Food Facts, an open database made by volunteers (Open Database License). Check odd-looking entries against the label.</li><li>Calories burned: your watch through Apple Health, or the Mifflin-St Jeor formula.</li><li>Limits and food guidance: WHO, Philippine FNRI and the condition guidelines named under each topic in Guide.</li><li>Food pictures: free-licence photos from Wikimedia Commons and Openverse, cropped square.</li></ul><button class="btn small mt16" data-act="credits"><span>Photo credits</span></button></div><div class="tiny mt16 center">Version ${VERSION}</div>` });
 A.credits = () => {
   ui.credits = ui.credits || null;
@@ -476,12 +525,17 @@ function obPlan() {
   const p = S.profile, g = S.goal, tg = Calc.target(), m = Calc.macros(), u = Calc.usualBurn(), lim = Guide.limits(today());
   const pct = (grams, per) => Math.round(grams * per / tg.kcal * 100);
   const weeks = tg.guard ? null : Calc.etaWeeks(), by = weeks ? pdate(addDays(today(), Math.round(weeks * 7))) : null;
-  const row = (em, name, value) => `<div class="item"><span class="ico">${em}</span><div class="grow"><div class="nm">${name}</div></div><span class="kc">${value}</span></div>`;
-  const limRow = (id, em) => { const l = lim[id]; return l ? row(em, l.name, `${l.kind === 'max' ? 'under' : 'at least'} ${fmt(l.val)} ${l.unit}`) : ''; };
-  return `<h1>Your plan${p.name ? ', ' + esc(p.name) : ''}</h1><div class="ob-body"><div class="hero plain"><div class="eyebrow">Daily calories</div><div class="big mt12">${fmt(tg.kcal)}</div><div class="sub mt8">You burn about ${fmt(u ? u.total : 0)} a day${g.mode === 'keep' || tg.guard ? '' : `, ${g.mode === 'lose' ? 'minus' : 'plus'} ${fmt(Math.abs(Calc.delta()))} for ${wFmt(g.rate, 2)} a week`}.</div></div>
-    <div class="three mt12">${[['protein', m.p, 4], ['carbs', m.c, 4], ['fat', m.f, 9]].map(x => `<div class="stat"><b>${x[1]} g</b><span>${x[0]} · ${pct(x[1], x[2])}%</span></div>`).join('')}</div>
-    <div class="list mt12">${limRow('added_sugar_g', '🍯')}${limRow('sodium_mg', '🧂')}${limRow('fiber_g', '🥬')}${limRow('sat_fat_g', '🧈')}${row('💧', 'Water', fmt(g.waterMl) + ' ml')}</div>
-    ${by ? `<div class="note info mt12">You could reach ${wFmt(g.targetKg)} around ${MON[by.getMonth()]} ${by.getDate()}, ${by.getFullYear()}${tg.floored ? ', or later, since the safe minimum slows the pace' : ''}.</div>` : ''}
+  const burn = u ? u.total : 0, top = Math.max(burn, tg.kcal) || 1, gap = Math.abs(burn - tg.kcal), wk = weeks ? Math.max(1, Math.round(weeks)) : 0;
+  const tile = (em, name, value) => `<div class="ptile"><span class="ico">${em}</span><b>${value}</b><small>${name}</small></div>`;
+  const limTile = (id, em) => { const l = lim[id]; return l ? tile(em, l.name, `${l.kind === 'max' ? '≤' : '≥'} ${fmt(l.val)} ${l.unit}`) : ''; };
+  const mac = [['Protein', m.p, 4, 'var(--pro)'], ['Carbs', m.c, 4, 'var(--carb)'], ['Fat', m.f, 9, 'var(--fat)']];
+  return `<h1>Your plan${p.name ? ', ' + esc(p.name) : ''}</h1><div class="ob-body"><div class="hero plain"><div class="eyebrow">Daily calories</div><div class="big mt12">${fmt(tg.kcal)}</div>
+      ${burn ? `<div class="pbar mt16"><i style="width:${Math.round(Math.min(burn, tg.kcal) / top * 100)}%"></i></div><div class="row between mt8 psub"><span>${tg.kcal <= burn ? 'You eat ' + fmt(tg.kcal) : 'You burn ' + fmt(burn)}</span><span>${tg.kcal <= burn ? 'You burn ' + fmt(burn) : 'You eat ' + fmt(tg.kcal)}</span></div>
+      <div class="sub mt12">${gap < 30 ? 'You eat about what you burn.' : `${fmt(gap)} ${tg.kcal < burn ? 'less' : 'more'} than you burn each day${tg.guard || g.mode === 'keep' ? '' : `, about ${wFmt(g.rate, 2)} a week`}.`}</div>` : ''}</div>
+    <div class="card mt12"><div class="eyebrow">Where they come from</div><div class="split mt12">${mac.map(x => `<i style="flex:${Math.max(1, pct(x[1], x[2]))};background-color:${x[3]}"></i>`).join('')}</div>
+      <div class="row mt12">${mac.map(x => `<div class="macro"><b>${x[1]} g</b><small><em style="background:${x[3]}"></em>${x[0]} ${pct(x[1], x[2])}%</small></div>`).join('')}</div></div>
+    ${by ? `<div class="card mt12"><div class="eyebrow">Your path</div><div class="path mt12"><div><b>${wFmt(Calc.kg())}</b><small>Today</small></div><div class="path-line"><i></i><span>${wk} week${wk === 1 ? '' : 's'}</span></div><div class="r"><b>${wFmt(g.targetKg)}</b><small>${MON[by.getMonth()]} ${by.getDate()}, ${by.getFullYear()}</small></div></div>${tg.floored ? `<div class="tiny mt12">Could be later, since the safe minimum slows the pace.</div>` : ''}</div>` : ''}
+    <div class="sect"><span class="h2">Daily limits</span></div><div class="ptiles">${limTile('added_sugar_g', '🍯')}${limTile('sodium_mg', '🧂')}${limTile('fiber_g', '🥬')}${limTile('sat_fat_g', '🧈')}${tile('💧', 'Water', fmt(g.waterMl) + ' ml')}</div>
     ${Calc.held(tg.guard) ? `<div class="note warn mt12">${guardSay()}</div>` : ''}${tg.floored ? `<div class="note warn mt12">That pace would take you under ${fmt(Calc.floor())} kcal, so the target stays at the safe minimum.</div>` : ''}
     ${S.health.on ? '' : `<div class="note info mt12">This starts from a formula. Connect your Apple Watch in Me and Kain switches to what you really burn each day.</div>`}</div><button class="btn acc" data-act="ob-done">Let's start</button>`;
 }
