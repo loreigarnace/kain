@@ -61,7 +61,7 @@ Tour.steps = () => [
   { tab: 'me', sel: '[data-act="howto"]', t: 'That is it', s: 'This tour stays here if you want it again. Enjoy your food.', go: 'Finish' }];
 Tour.start = () => { if (!S.onboarded) return; closeSheet(true); Tour.list = Tour.steps(); Tour.at = 0; Tour.show(); };
 Tour.end = () => { Tour.at = -1; S.tourSeen = Tour.V; saveS(); const h = $('#tour'); if (h) h.remove(); ui.tab = 'today'; render(); $('.page').scrollTop = 0; };
-Tour.maybe = () => { if (S.onboarded && (S.tourSeen || 0) < Tour.V && Tour.at < 0 && !ui.sheets.length) Tour.start(); };
+Tour.maybe = () => { if (S.onboarded && (S.tourSeen || 0) < Tour.V && Tour.at < 0 && !ui.sheets.length && !(typeof Intro !== 'undefined' && Intro.on)) Tour.start(); };
 Tour.show = () => {
   const s = Tour.list[Tour.at]; if (!s) return Tour.end();
   if (ui.tab !== s.tab) { ui.tab = s.tab; render(); $('.page').scrollTop = 0; }

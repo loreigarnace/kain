@@ -476,7 +476,7 @@ A.labs = () => Labs.list(); A['lab-add'] = () => Labs.open();
 /* ================= Me ================= */
 function pageMe() {
   const p = S.profile, kg = Calc.kg(), tg = Calc.target(), bmi = Calc.bmi(), mac = Calc.macros(), eta = Calc.etaWeeks();
-  const RI = { 'edit-goal': 'target', 'edit-macros': 'pie', 'edit-meals': 'rows', limits: 'gauge', 'edit-profile': 'ruler', weigh: 'scale', 'health-setup': 'watch', 'photo-setup': 'camera', 'fast-setup': 'timer', backup: 'save', restore: 'open', csv: 'file', about: 'heart', howto: 'sunrise', conditions: 'leaf', labs: 'flask', 'lab-add': 'flask', imp: 'inbox', units: 'ruler' };
+  const RI = { 'edit-goal': 'target', 'edit-macros': 'pie', 'edit-meals': 'rows', limits: 'gauge', 'edit-profile': 'ruler', weigh: 'scale', 'health-setup': 'watch', 'photo-setup': 'camera', 'fast-setup': 'timer', backup: 'save', restore: 'open', csv: 'file', about: 'heart', howto: 'sunrise', 'intro-play': 'sun', conditions: 'leaf', labs: 'flask', 'lab-add': 'flask', imp: 'inbox', units: 'ruler' };
   const row = (act, name, ds, extra) => `<button class="item" data-act="${act}" ${extra || ''}>${RI[act] ? `<span class="ico">${gi(RI[act])}</span>` : ''}<div class="grow"><div class="nm">${name}</div>${ds ? `<div class="ds">${ds}</div>` : ''}</div>${I.chev}</button>`;
   const days = S.backupAt ? Math.floor((Date.now() - S.backupAt) / 864e5) : null;
   return `<div class="title">${esc(p.name || 'Me')}</div>
@@ -495,7 +495,7 @@ function pageMe() {
       ${row('fast-setup', 'Fasting timer', S.fast.on ? S.fast.hours + '-hour fast' : 'Off')}</div>
     <div class="sect"><span class="h2">Your data</span></div><div class="list">
       ${row('backup', 'Save a backup file', days == null ? 'Never saved. Your entries live only on this phone.' : days === 0 ? 'Saved today' : 'Last saved ' + days + ' day' + (days > 1 ? 's' : '') + ' ago')}
-      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('howto', 'How to use Kain', 'A one-minute tour you tap through')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
+      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('intro-play', 'Watch the intro', 'What Kain does, in 20 seconds')}${row('howto', 'How to use Kain', 'A one-minute tour you tap through')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
 }
 A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.imp = () => Imp.intro(); A['imp-pick'] = () => $('#file-imp').click(); A['imp-unit'] = el => { Imp.lb = el.dataset.v === '1'; renderSheets(); }; A['imp-go'] = () => Imp.go(); A.csv = () => csvExport();
 A.sources = () => openSheet({ id: 'sources', title: 'Sources', full: true, body: () => { const all = Guide.sources(), by = {}; all.forEach(o => (by[o.body] = by[o.body] || []).push(o));
@@ -611,9 +611,11 @@ setInterval(() => { if (S.fast.on && S.fast.start && ui.tab === 'today' && !ui.s
 
 (async function boot() {
   loadS(); await loadD(); render();
+  // the intro film: once per person, in the installed app (or wherever the install guide is not showing)
+  const film = Intro.want() && !Tour.wantInstall(); if (film) Intro.open();
   try { await DB.load(); } catch (e) { toast('Could not load the food list. Check your connection and reopen.'); }
   render(); if (topSheet()) renderSheets(true);
-  setTimeout(() => Tour.maybe(), 700);
+  if (!film) setTimeout(() => Tour.maybe(), 700);
   Health.sync(true);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const had = !!navigator.serviceWorker.controller; let reloaded = false;
