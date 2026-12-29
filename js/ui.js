@@ -495,7 +495,7 @@ function pageMe() {
       ${row('fast-setup', 'Fasting timer', S.fast.on ? S.fast.hours + '-hour fast' : 'Off')}</div>
     <div class="sect"><span class="h2">Your data</span></div><div class="list">
       ${row('backup', 'Save a backup file', days == null ? 'Never saved. Your entries live only on this phone.' : days === 0 ? 'Saved today' : 'Last saved ' + days + ' day' + (days > 1 ? 's' : '') + ' ago')}
-      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('intro-play', 'Watch the intro', 'What Kain does, in 40 seconds, with sound')}${row('howto', 'How to use Kain', 'A one-minute tour you tap through')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
+      ${row('restore', 'Restore from a backup')}${row('imp', 'Bring in your old diary', 'Another tracker\'s export, or your weight history from Apple Health')}${row('csv', 'Export diary as a spreadsheet')}${row('intro-play', 'Watch the intro', 'What Kain does, in 27 seconds, with sound')}${row('howto', 'How to use Kain', 'A one-minute tour you tap through')}${row('about', 'About Kain', 'Where the numbers come from')}</div>`;
 }
 A.backup = () => doBackup().then(render); A.restore = () => $('#file-json').click(); A.imp = () => Imp.intro(); A['imp-pick'] = () => $('#file-imp').click(); A['imp-unit'] = el => { Imp.lb = el.dataset.v === '1'; renderSheets(); }; A['imp-go'] = () => Imp.go(); A.csv = () => csvExport();
 A.sources = () => openSheet({ id: 'sources', title: 'Sources', full: true, body: () => { const all = Guide.sources(), by = {}; all.forEach(o => (by[o.body] = by[o.body] || []).push(o));
