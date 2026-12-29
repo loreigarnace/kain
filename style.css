@@ -419,3 +419,9 @@ a.item{text-decoration:none;color:inherit}
 .tr-card .link:empty{display:none}
 .tr-hint{font-size:13.5px;font-weight:650;color:var(--acc-ink);align-self:center}
 @media (prefers-reduced-motion:reduce){.tr-hole,.tr-hole.tap,.ti b.hot,.ti-home b em{animation:none;transition:none}}
+
+/* a sheet that only redraws (plus, minus, a chip) must not slide in again */
+.veil.still,.veil.still .sheet{animation:none}
+.note.ok{background:color-mix(in srgb,var(--fat) 11%,#fff);color:#1c4f82}
+.facts>div:first-child{border-top:0!important}
+.sheet-foot{position:relative}.sheet-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(180deg,rgba(243,241,238,0),var(--bg));pointer-events:none}

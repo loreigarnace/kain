@@ -316,7 +316,7 @@ function renderSheets(keep) {
   if (!s) { host.innerHTML = ''; return; }
   const old = $('.sheet-body', host), st = keep && old ? old.scrollTop : 0;
   const act = document.activeElement, actId = act && act.id, sel = act && act.selectionStart;
-  host.innerHTML = `<div class="veil" data-act="veil"><div class="sheet${s.full ? ' full' : ''}" data-sheet="${esc(s.id)}"><div class="grab"></div>
+  host.innerHTML = `<div class="veil${keep && old ? ' still' : ''}" data-act="veil"><div class="sheet${s.full ? ' full' : ''}" data-sheet="${esc(s.id)}"><div class="grab"></div>
     <div class="sheet-head"><button class="icon-btn plain" data-act="sheet-close" aria-label="Close">${ui.sheets.length > 1 ? I.back : I.x}</button><div class="h2 ell">${esc(typeof s.title === 'function' ? s.title() : s.title || '')}</div>${s.action ? s.action() : '<span style="width:40px"></span>'}</div>
     <div class="sheet-body">${s.body()}</div>${s.foot ? `<div class="sheet-foot">${s.foot()}</div>` : ''}</div></div>`;
   fitSheet();

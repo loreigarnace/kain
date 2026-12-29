@@ -212,23 +212,28 @@ function foodBody() {
   return `<div class="card"><div class="h2">${esc(f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.loc : f.n)}</div><div class="tiny mt4">${esc([f.b, f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.n : '', f.src === 'usda' ? 'USDA' : f.src === 'off' ? 'Open Food Facts' : f.src === 'local' ? 'Kain estimate from a usual recipe' : f.src === 'mine' ? 'Your food' : f.src === 'scan' ? 'From your photo' : ''].filter(Boolean).join(' · '))}</div>
     <div class="row between mt16"><div><span class="big" id="fs-k">${fmt(kc)}</span><span class="sub"> kcal</span></div><div class="tiny" style="text-align:right">${fmt(g)} g<br>${Math.round(kc / tg * 100)}% of your day</div></div>
     <div class="row mt16" style="gap:16px">${rows}</div></div>
-    ${flags.map(fl => `<div class="note ${fl.level === 'avoid' ? 'bad' : fl.level === 'limit' ? 'warn' : 'good'} mt12"><b>${fl.level === 'avoid' ? 'Go easy' : fl.level === 'limit' ? 'In small amounts' : 'Good for you'}${fl.from ? ' · ' + esc(fl.from) : ''}.</b> ${esc(fl.say)}</div>`).join('')}
-    ${impactHtml(imp)}
-    ${!fs.edit && eaten + kc > tg && kc > 0 ? `<div class="note info mt12">This takes the day ${fmt(eaten + kc - tg)} kcal past your target.</div>` : ''}
     <div class="sect"><span class="h2">How much</span></div>
     <div class="chips">${fs.ps.map((p, i) => `<button class="chip ${i === fs.pi ? 'on' : ''}" data-act="fs-p" data-i="${i}">${esc(p[0])}</button>`).join('')}</div>
     <div class="stepper mt12"><button data-act="fs-step" data-d="-1">−</button><input id="fs-q" class="input" inputmode="decimal" data-in="fsq" value="${fs.qText != null ? esc(fs.qText) : rnd(fs.q, 2)}"><button data-act="fs-step" data-d="1">+</button></div>
     <div class="chips scroll mt12">${MEALS.map(m => `<button class="chip acc ${fs.meal === m[0] ? 'on' : ''}" data-act="fs-meal" data-meal="${m[0]}">${m[1]}</button>`).join('')}</div>
-    ${more ? `<div class="sect"><span class="h2">More</span></div><div class="card" style="padding:4px 18px">${more}</div>` : ''}
+    ${flagNotes(flags)}
+    ${impactHtml(imp)}
+    ${!fs.edit && eaten + kc > tg && kc > 0 ? `<div class="note ok mt12">This takes the day ${fmt(eaten + kc - tg)} kcal past your target.</div>` : ''}
+    ${more ? `<div class="sect"><span class="h2">Nutrition facts</span><span class="sub">for ${fmt(g)} g</span></div><div class="card facts" style="padding:4px 18px">${more}</div>` : ''}
     ${f.how ? `<div class="tiny mt12" style="padding:0 4px">How this was worked out: ${esc(f.how)}</div>` : ''}${f.odd ? `<div class="note warn mt12">The numbers on this online entry look inconsistent. Check them against the label.</div>` : ''}
     ${!fs.edit && !fs.recipe && f.id.startsWith('r:') ? `<button class="btn ghost mt16" data-act="recipe-edit">Edit this recipe</button><button class="btn danger mt12" data-act="recipe-del">Delete recipe</button>` : f.src === 'mine' ? `<button class="btn ghost mt16" data-act="food-edit">Edit this food</button>${!fs.edit && !fs.recipe && f.id.startsWith('m:') ? `<button class="btn danger mt12" data-act="mine-del">Delete food</button>` : ''}` : `<button class="btn ghost mt16" data-act="food-fix">Numbers look wrong? Fix my copy</button>`}`;
+}
+/* one note per meaning: red = go easy, green = good for you (cautions are never yellow: red is the only "negative" colour) */
+function flagNotes(flags) {
+  const grp = (lv, cls, head) => { const l = flags.filter(f => f.level === lv); return l.length ? `<div class="note ${cls} mt12"><b>${head}.</b> ${l.map(f => esc(f.say)).join(' ')}</div>` : ''; };
+  return grp('avoid', 'bad', 'Best to skip') + grp('limit', 'bad', 'In small amounts') + grp('good', 'good', 'Good for you');
 }
 function impactHtml(imp) {
   const u = i => fmt(i.add, i.unit === 'g' ? 1 : 0) + ' ' + i.unit;
   const already = imp.filter(i => i.level === 'over' && i.room <= 0), tips = imp.filter(i => i.level === 'over' && i.room > 0), big = imp.filter(i => i.level === 'big');
   return (already.length ? `<div class="note bad mt12"><b>Already over today:</b> ${already.map(i => `${i.name.toLowerCase()} (+${u(i)})`).join(', ')}.</div>` : '')
     + tips.slice(0, 2).map(i => `<div class="note bad mt12"><b>${i.name} goes over.</b> This adds ${u(i)}; you have ${fmt(i.room, i.unit === 'g' ? 1 : 0)} ${i.unit} left today.${i.maxGrams > 5 ? ` Up to about ${fmt(i.maxGrams)} g of this stays inside your limit.` : ''}</div>`).join('')
-    + big.slice(0, 2).map(i => `<div class="note warn mt12"><b>${Math.round(i.share * 100)}% of your ${i.name.toLowerCase()} limit.</b> ${fmt(i.room, i.unit === 'g' ? 1 : 0)} ${i.unit} left after this.</div>`).join('');
+    + big.slice(0, 2).map(i => `<div class="note ok mt12"><b>${Math.round(i.share * 100)}% of your ${i.name.toLowerCase()} limit.</b> ${fmt(i.room, i.unit === 'g' ? 1 : 0)} ${i.unit} left after this.</div>`).join('');
 }
 A['fs-p'] = el => { fs.qText = null; const old = fs.ps[fs.pi][1]; fs.pi = +el.dataset.i; const g = fs.ps[fs.pi][1]; if (g === 1 || g === 100) { const gr = old * (fs.q || 0); fs.q = g === 1 ? Math.round(gr) : rnd(gr / 100, 2); } else if (old === 1 || old === 100) fs.q = 1; renderSheets(true); };
 A['fs-step'] = el => { fs.qText = null; const step = fs.ps[fs.pi][1] === 1 ? 10 : fs.ps[fs.pi][1] === 100 ? 0.25 : 0.5; fs.q = Math.max(0, rnd((fs.q || 0) + step * (+el.dataset.d), 2)); renderSheets(true); };
