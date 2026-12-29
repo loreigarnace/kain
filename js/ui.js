@@ -12,8 +12,9 @@ function render() {
   const page = $('.page', app), st = page && page.dataset.tab === ui.tab ? page.scrollTop : 0;
   const body = ui.tab === 'today' ? pageToday() : ui.tab === 'progress' ? Progress.page() : ui.tab === 'guide' ? pageGuide() : ui.tab === 'check' ? Check.page() : pageMe();
   const enter = ui.shown !== ui.tab + '|' + (ui.tab === 'today' ? ui.day : ''); ui.shown = ui.tab + '|' + (ui.tab === 'today' ? ui.day : '');
-  app.innerHTML = `<div class="page${enter ? ' enter' : ''}" data-tab="${ui.tab}">${body}</div>${tabsHtml()}`;
+  app.innerHTML = `<div class="page${enter ? ' enter' : ''}" data-tab="${ui.tab}">${body}</div><div class="here" data-act="top" aria-hidden="true"></div><button class="totop" data-act="top" aria-label="Back to top">${I_UP}</button>${tabsHtml()}`;
   if (st) $('.page', app).scrollTop = st;
+  whereAmI();
   if (enter) countUp(app);
   if (ui.tab === 'progress' && Progress.after) Progress.after();
 }
@@ -22,6 +23,29 @@ function countUp(root) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   root.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count; if (!isFinite(to) || Math.abs(to) < 2) return; const t0 = performance.now(), dur = 900; const tick = t => { if (!el.isConnected) return; const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(tick); else el.textContent = fmt(to); }; el.textContent = '0'; requestAnimationFrame(tick); });
 }
+/* Scrolled down: a slim bar at the top keeps the name of the section you are in, and a button takes you back up. */
+const I_UP = '<svg viewBox="0 0 24 24"><path d="M12 19V6M6 11.500l6-6 6 6"/></svg>';
+const TAB_NAME = { today: 'Today', progress: 'Progress', check: 'Check', guide: 'Guide', me: 'Me' };
+function whereAmI() {
+  const page = $('#app>.page'), bar = $('#app>.here'), up = $('#app>.totop'); if (!page || !bar || !up) return;
+  const y = page.scrollTop; up.classList.toggle('on', y > 700);
+  if (y < 70) { bar.classList.remove('on'); return; }
+  const line = bar.getBoundingClientRect().bottom + 6, above = el => el.getBoundingClientRect().top < line;
+  let sect = null, fold = null, eye = null;
+  page.querySelectorAll('.sect .h2,.mealhead .h2').forEach(el => { if (above(el)) sect = el; });
+  page.querySelectorAll('details.fold[open]').forEach(el => { const r = el.getBoundingClientRect(); if (r.top < line && r.bottom > line) fold = el; });
+  if (fold) fold.querySelectorAll('.fold-in>.eyebrow').forEach(el => { if (above(el)) eye = el; });
+  const parts = [`<b>${TAB_NAME[ui.tab] || ''}</b>`];
+  if (fold) { parts.push(`<span>${esc($('summary', fold).textContent.trim())}</span>`); if (eye) parts.push(`<span class="${eye.classList.contains('c-bad') ? 'c-bad' : eye.classList.contains('c-good') ? 'c-good' : ''}">${esc(eye.textContent.trim())}</span>`); }
+  else if (sect) parts.push(`<span>${esc(sect.textContent.trim())}</span>`);
+  const html = parts.join('<i></i>'); if (bar._h !== html) { bar._h = html; bar.innerHTML = html; }
+  bar.classList.add('on');
+}
+let hereTick = 0;
+document.addEventListener('scroll', ev => { const t = ev.target; if (!t.classList || !t.classList.contains('page') || hereTick) return; hereTick = requestAnimationFrame(() => { hereTick = 0; whereAmI(); }); }, true);
+A.top = () => { const page = $('#app>.page'); if (page) page.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+// a food picture that fails on a weak signal is tried again twice before the icon is left in its place
+function picRetry(img) { const n = +(img.dataset.n || 0); if (n >= 2) { img.remove(); return; } img.dataset.n = n + 1; const src = img.getAttribute('src'); img.removeAttribute('src'); setTimeout(() => { if (img.isConnected) img.setAttribute('src', src); }, 1500 * (n + 1)); }
 const I_CHECK = '<svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8.500 12.500l2.500 2.500 4.500-5.500"/></svg>';
 const tabsHtml = () => `<nav class="tabs">${[['today', 'Today', I.today], ['progress', 'Progress', I.chart], ['check', 'Check', I_CHECK], ['guide', 'Guide', I.leaf], ['me', 'Me', I.me]].map(tabBtn).join('')}${ui.tab === 'today' ? `<button class="fab" data-act="add" aria-label="Add food">${I.plus}</button>` : ''}</nav>`;
 const tabBtn = t => `<button class="tab" data-act="tab" data-tab="${t[0]}" aria-current="${ui.tab === t[0]}">${t[2]}<span>${t[1]}</span></button>`;
@@ -422,7 +446,7 @@ function goodPicks(id) {
 function pickTile(it, kind) {
   const meta = pickMeta(it[0]); if (!meta) return '';
   const food = pickFood(meta.q), tag = food ? 'button' : 'div';
-  return `<${tag} class="pick ${kind}"${food ? ` data-act="food" data-id="${esc(food.id)}"` : ''}><span class="pic"><span>${foodEmoji(meta.n, '')}</span><img src="img/food/${encodeURIComponent(it[0])}.jpg" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(meta.n)}</b><small>${esc(it[1])}</small></${tag}>`;
+  return `<${tag} class="pick ${kind}"${food ? ` data-act="food" data-id="${esc(food.id)}"` : ''}><span class="pic"><span>${foodEmoji(meta.n, '')}</span><img src="img/food/${encodeURIComponent(it[0])}.jpg" alt="" loading="lazy" decoding="async" onerror="picRetry(this)"></span><b>${esc(meta.n)}</b><small>${esc(it[1])}</small></${tag}>`;
 }
 function pickGrids(id) {
   const p = condPicks(id); if (!p) return '';
