@@ -3,7 +3,7 @@
 const Tour = { V: 1, at: -1, n: 0, hole: null };
 
 /* ---------- part 1: putting Kain on the Home Screen ---------- */
-Tour.env = () => { const u = navigator.userAgent || ''; return { inapp: /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|TikTok|MicroMessenger/i.test(u), ios: /iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), android: /Android/i.test(u), other: /CriOS|FxiOS|EdgiOS/i.test(u) }; };
+Tour.env = () => { const u = navigator.userAgent || ''; return { inapp: /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|TikTok|MicroMessenger/i.test(u), ios: /iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), android: /Android/i.test(u), other: /CriOS|FxiOS|EdgiOS/i.test(u), chrome: /CriOS/i.test(u) }; };
 Tour.wantInstall = () => !STANDALONE && !S.onboarded && !S.skipInstall && (Tour.env().ios || Tour.env().android);
 window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); Tour.prompt = ev; if (Tour.wantInstall()) render(); });
 const T_SHARE = '<svg viewBox="0 0 24 24"><path d="M12 15V3.500M8 7l4-4 4 4M7 11H6a1.500 1.500 0 0 0-1.500 1.500v6A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500v-6A1.500 1.500 0 0 0 18 11h-1"/></svg>';
@@ -20,12 +20,12 @@ Tour.installSteps = () => {
   if (e.android) return [
     { t: 'Open the browser menu', s: 'Tap the three dots at the top right of Chrome.', pic: `<div class="ti-top"><span>loreigarnace.github.io/kain</span><b class="hot">${T_DOTS}</b></div>` },
     { t: 'Tap "Add to Home screen"', s: 'It may say "Install app" instead. Both do the same thing.', pic: `<div class="ti-menu">${row('', 'New tab')}${row(T_PLUS, 'Add to Home screen', true)}${row('', 'Settings')}</div>` },
-    { t: 'Open Kain from your Home Screen', s: 'Close this tab and tap the orange Kain icon. Set up there, so your food diary is saved in the app.', pic: `<div class="ti-home"><i></i><i></i><b class="hot"><em></em>Kain</b><i></i></div>` }];
+    { t: 'Open Kain from your Home Screen', s: 'Close this tab and tap the Kain icon. Set up there, so your food diary is saved in the app.', pic: `<div class="ti-home"><i></i><i></i><b class="hot"><em></em>Kain</b><i></i></div>` }];
   return [
-    { t: 'Tap the Share button', s: e.other ? 'It is the square with an arrow, at the top right next to the address.' : 'It is the square with an arrow, at the bottom of Safari. If you do not see it, tap the three dots first.', pic: e.other ? `<div class="ti-top"><span>loreigarnace.github.io/kain</span><b class="hot">${T_SHARE}</b></div>` : safariBar },
+    { t: 'Tap the Share button', s: e.chrome ? 'It is the square with an arrow, at the top left, just before the address.' : e.other ? 'It is the square with an arrow, next to the address. If you do not see it, open the menu first.' : 'It is the square with an arrow, at the bottom of Safari. If you do not see it, tap the three dots first.', pic: e.chrome ? `<div class="ti-top ti-left"><b class="hot">${T_SHARE}</b><span>loreigarnace.github.io/kain</span></div>` : e.other ? `<div class="ti-top"><span>loreigarnace.github.io/kain</span><b class="hot">${T_SHARE}</b></div>` : safariBar },
     { t: 'Tap "Add to Home Screen"', s: 'Scroll down the list a little to find it.', pic: `<div class="ti-menu">${row('', 'Copy')}${row('', 'Add Bookmark')}${row(T_PLUS, 'Add to Home Screen', true)}</div>` },
     { t: 'Tap "Add"', s: 'It is at the top right. Kain now sits with your other apps.', pic: `<div class="ti-top"><span>Add to Home Screen</span><b class="hot txt">Add</b></div>` },
-    { t: 'Open Kain from your Home Screen', s: 'Close Safari and tap the orange Kain icon. Set up there, so your food diary is saved in the app.', pic: `<div class="ti-home"><i></i><i></i><b class="hot"><em></em>Kain</b><i></i></div>` }];
+    { t: 'Open Kain from your Home Screen', s: (e.other ? 'Close this tab' : 'Close Safari') + ' and tap the Kain icon. Set up there, so your food diary is saved in the app.', pic: `<div class="ti-home"><i></i><i></i><b class="hot"><em></em>Kain</b><i></i></div>` }];
 };
 Tour.installHtml = () => {
   const st = Tour.installSteps(), i = Math.min(Tour.n, st.length - 1), s = st[i], last = i === st.length - 1, e = Tour.env();
