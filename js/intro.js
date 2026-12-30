@@ -66,7 +66,7 @@ const Intro = { V: 5, t: 0, on: false, raf: 0, hold: false };
   /* ---------- markup ---------- */
   const G = { bar: '<path d="M4 6v12M7.5 6v12M10 6v12M14 6v12M16.5 6v12M20 6v12"/>', mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', minus: '<path d="M6 12h12"/>', watch: '<rect x="7" y="6.5" width="10" height="11" rx="3"/><path d="M9.5 6.5l.6-3h3.8l.6 3M9.5 17.5l.6 3h3.8l.6-3"/>', play: '<path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>' };
   const gl = n => `<svg viewBox="0 0 24 24">${G[n] || (typeof GLY !== 'undefined' && GLY[n]) || ''}</svg>`;
-  const MARK = c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path class="mk1" pathLength="1" stroke-dasharray="1" d="M38 14a17 17 0 1 0 4 10"/><path class="mk2" pathLength="1" stroke-dasharray="1" d="M17 24l6 6 18-19"/></svg>`;
+  const MARK = c => `<img src="logo-mark.svg" alt=""><svg style="display:none"><path class="mk1" pathLength="1" stroke-dasharray="1" d="M0 0h1"/><path class="mk2" pathLength="1" stroke-dasharray="1" d="M0 0h1"/></svg>`;
   const tiles = list => list.map(([x, y, w, col, z, g]) => `<div class="gv-sh" data-z="${z}" style="left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px;border-radius:${(w * .27).toFixed(0)}px;color:${col === '#FBF4EA' ? '#F0601C' : '#fff'};background:linear-gradient(155deg,color-mix(in srgb,${col},#fff 30%),${col} 48%,color-mix(in srgb,${col},#000 16%));box-shadow:inset 0 1px .5px rgba(255,255,255,.6),inset 0 -3px 6px rgba(0,0,0,.12),0 ${9 * z}px ${14 * z}px rgba(20,18,22,.24)"><b></b>${gl(g)}</div>`).join('');
   const letters = (w, col) => [...w].map(c => `<i${col ? ` style="color:${col}"` : ''}>${c === ' ' ? '&nbsp;' : c}</i>`).join('');
   const html = () => `
@@ -100,9 +100,9 @@ const Intro = { V: 5, t: 0, on: false, raf: 0, hold: false };
  <div class="gv-G gv-end" id="gv-gG"><div class="gv-flood"></div><div class="gv-lite"></div>
   ${tiles([[62, 206, 48, '#FBF4EA', 1, 'bowl'], [326, 178, 44, '#17141B', 1, 'camera'], [64, 664, 48, '#FBF4EA', 1, 'bar'], [330, 648, 44, '#17141B', 1, 'flask']])}
   ${WORDS.map((w, i) => `<div class="gv-word${i === 2 ? ' gv-ser' : ''}" id="gv-wo${i}">${w}</div>`).join('')}
-  <div class="gv-mark" id="gv-mark" style="left:143px;top:292px">${MARK('#F0601C')}</div>
-  <div class="gv-name" id="gv-name" style="top:412px">${[...'Kain'].map(c => `<i>${c}</i>`).join('')}</div>
-  <div class="gv-tg" id="gv-tg" style="top:500px"><span>Free.</span> <span>Private.</span> <span class="gv-ser">Yours.</span></div>
+  <div class="gv-mark" id="gv-mark" style="left:143px;top:278px">${MARK('#F0601C')}</div>
+  <div class="gv-name" id="gv-name" style="top:412px"><i><img src="logo-word.svg" alt="Kain"></i></div>
+  <div class="gv-tg" id="gv-tg" style="top:530px"><span>Free.</span> <span>Private.</span> <span class="gv-ser">Yours.</span></div>
  </div>
 </div></div>
 <div class="iv-gate" id="gv-gate"><button data-act="intro-start" aria-label="Play the intro"><em>${gl('play')}</em></button><b>Meet Kain</b><small>${Math.round(D)} seconds, with sound</small></div>
