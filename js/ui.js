@@ -109,7 +109,7 @@ function mealCard(k, m) {
     <div class="item" style="min-height:52px"><button class="grow row c-acc" style="font-weight:650;gap:8px" data-act="add" data-meal="${m[0]}"><span class="add">+</span>Add food</button>${list.length ? `<button class="link" data-act="meal-menu" data-meal="${m[0]}">More</button>` : (hasMeal(addDays(k, -1), m[0]) ? `<button class="link" data-act="copy-yday" data-meal="${m[0]}">Same as yesterday</button>` : '')}</div></div>`;
 }
 const hasMeal = (k, meal) => !!(D.days[k] && D.days[k].e.some(e => e.meal === meal));
-const portionText = e => { if (e.src === 'import') return 'Whole meal'; const q = e.q && e.q !== 1 ? rnd(e.q, 2) + ' × ' : ''; return e.lab && !/^1 g$|^100 g$/.test(e.lab) ? `${q}${e.lab} · ${fmt(e.g)} g` : `${fmt(e.g)} g`; };
+const portionText = e => { if (e.src === 'import') return 'Whole meal'; if (e.unit) { const base = typeof e.unit === 'string' ? e.unit : '1 serving'; return e.g === 100 ? base : rnd(e.g / 100, 2) + ' × ' + base; } const q = e.q && e.q !== 1 ? rnd(e.q, 2) + ' × ' : ''; return e.lab && !/^1 g$|^100 g$/.test(e.lab) ? `${q}${e.lab} · ${fmt(e.g)} g` : `${fmt(e.g)} g`; };
 function waterCard(k) {
   const w = (D.days[k] || {}).w || 0, goal = S.goal.waterMl || 2000;
   return `<div class="sect"><span class="h2">Water</span><span class="sub num">${fmt(w)} / ${fmt(goal)} mL</span></div><div class="card tone-w"><div>${bar(w / goal, 'var(--wat)', true)}</div><div class="row mt12" style="gap:8px">${[250, 350, 500].map(v => `<button class="btn ghost small grow" data-act="water" data-ml="${v}">+${v}</button>`).join('')}<button class="btn ghost small" data-act="water-edit">Edit</button></div></div>`;
@@ -178,15 +178,24 @@ function resultsHtml() {
   const saved = named(D.recipes).map(recipeRow).concat(named(D.meals).map(mealRow)).join('');
   return (saved ? `<div class="eyebrow" style="margin:6px 4px 8px">Saved</div><div class="list mt12">${saved}</div><div class="mt12"></div>` : '')
     + (res.length ? `<div class="list">${res.map(foodRow).join('')}</div>` : saved ? '' : `<div class="empty">Nothing by that name in the built-in list.</div>`)
-    + `<div class="eyebrow" style="margin:22px 4px 8px">Packaged and branded</div>` + (off.length ? `<div class="list">${off.map(foodRow).join('')}</div>` : `<div class="empty">${addState.offBusy ? 'Looking online…' : addState.offErr ? 'Could not reach the online list. Check your connection.' : addState.offQ === q ? 'No packaged match online.' : q.length < 3 ? 'Type a bit more to look online.' : 'Looking online…'}</div>`)
+    + `<div class="eyebrow" style="margin:22px 4px 8px">Packaged, branded and restaurants</div>` + (off.length ? `<div class="list">${off.map(foodRow).join('')}</div>${addState.offBusy ? '<div class="empty">Looking for more online…</div>' : ''}` : `<div class="empty">${addState.offBusy ? 'Looking online…' : addState.offErr ? 'Could not reach the online list. Check your connection.' : addState.offQ === q ? 'No packaged or restaurant match.' : q.length < 3 ? 'Type a bit more to look online.' : 'Looking online…'}</div>`)
     + `<button class="btn ghost mt16" data-act="food-new">Can't find it? Add it yourself</button>`;
 }
 const updResults = () => { const r = $('#results'); if (r) r.innerHTML = resultsHtml(); };
 IN.q = el => {
   addState.q = el.value; if (!['all', 'mine', 'meals', 'recipes'].includes(addState.tab)) { addState.tab = 'all'; $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.t === 'all')); }
-  updResults(); clearTimeout(offTimer); if (offCtl) offCtl.abort();
+  addState.offBusy = addState.offErr = false; updResults(); clearTimeout(offTimer); if (offCtl) offCtl.abort();
   const q = el.value.trim(); if (q.length < 3 || addState.tab !== 'all') return;
-  offTimer = setTimeout(async () => { addState.offBusy = true; addState.offErr = false; offCtl = new AbortController(); try { const list = await OFF.search(q, offCtl.signal); if (addState.q.trim() !== q) return; list.forEach(f => { f._t = normTxt(f.n + ' ' + f.b); DB.byId[f.id] = f; }); addState.off = list; addState.offQ = q; } catch (e) { if (e.name === 'AbortError') return; addState.offErr = true; addState.offQ = ''; } addState.offBusy = false; updResults(); }, 650);
+  offTimer = setTimeout(() => {
+    // two sources side by side: our own big list (fast) and the online list (slow, retried); whichever lands first shows first
+    addState.offBusy = true; addState.offErr = false; addState.off = []; addState.offQ = ''; offCtl = new AbortController(); const sig = offCtl.signal;
+    const parts = { big: [], off: [] }; let left = 2, fails = 0;
+    const land = (k, list) => { if (sig.aborted || addState.q.trim() !== q) return; if (list) { list.forEach(f => { if (!f._t) f._t = normTxt(f.n + ' ' + (f.b || '')); DB.byId[f.id] = f; }); parts[k] = list; } else fails++;
+      left--; const seen = new Set(); addState.off = parts.big.concat(parts.off).filter(f => { const key = normTxt(f.n + ' ' + (f.b || '')) + '|' + Math.round(f.per.k / 10); if (seen.has(key)) return false; seen.add(key); return true; });
+      addState.offQ = q; addState.offBusy = left > 0; addState.offErr = !left && fails === 2; updResults(); };
+    Big.search(q, 24).then(l => land('big', l), () => land('big', null));
+    OFF.search(q, sig).then(l => land('off', l), e => { if (e.name !== 'AbortError') land('off', null); });
+  }, 450);
 };
 A['add-meal'] = el => { ui.addMeal = el.dataset.meal; renderSheets(true); };
 A['add-tab'] = el => { addState.tab = el.dataset.t; renderSheets(true); };
@@ -209,8 +218,8 @@ function foodBody() {
   const imp = fs.edit ? [] : Guide.impact(f, g, ui.day), kc = v('k') || 0, tg = Calc.target(ui.day).kcal, eaten = dayTotals(ui.day).k;
   const rows = [['p', 'var(--pro)'], ['c', 'var(--carb)'], ['f', 'var(--fat)']].map(m => `<div class="macro"><b>${fmt(v(m[0]), 1)} g</b><small>${NUT_INFO[m[0]][0]}</small>${bar((v(m[0]) || 0) * (m[0] === 'f' ? 9 : 4) / Math.max(1, kc), m[1])}</div>`).join('');
   const more = ['fb', 'sg', 'as', 'sf', 'na', 'po', 'ch', 'ca', 'fe', 'al', 'cf'].filter(k => per[k] != null || k === 'as').map(k => { const val = k === 'as' ? Guide.addedSugar({ n: f.n, g: f.g, per }) * g / 100 : v(k); if (k === 'as' && !val && per.as == null) return ''; return `<div class="row between" style="padding:9px 0;border-top:1px solid var(--line)"><span class="sub">${NUT_INFO[k][0]}${k === 'as' && per.as == null ? ' (estimate)' : ''}</span><span class="num" style="font-weight:600">${fmt(val, NUT_INFO[k][2])} ${NUT_INFO[k][1]}</span></div>`; }).join('');
-  return `<div class="card"><div class="h2">${esc(f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.loc : f.n)}</div><div class="tiny mt4">${esc([f.b, f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.n : '', f.src === 'usda' ? 'USDA' : f.src === 'off' ? 'Open Food Facts' : f.src === 'local' ? 'Kain estimate from a usual recipe' : f.src === 'chain' ? 'From the chain\'s published nutrition' : f.src === 'chainest' ? 'Kain estimate, the chain does not publish this' : f.src === 'mine' ? 'Your food' : f.src === 'scan' ? 'From your photo' : ''].filter(Boolean).join(' · '))}</div>
-    <div class="row between mt16"><div><span class="big" id="fs-k">${fmt(kc)}</span><span class="sub"> kcal</span></div><div class="tiny" style="text-align:right">${fmt(g)} g<br>${Math.round(kc / tg * 100)}% of your day</div></div>
+  return `<div class="card"><div class="h2">${esc(f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.loc : f.n)}</div><div class="tiny mt4">${esc([f.b, f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.n : '', f.src === 'usda' ? 'USDA' : f.src === 'off' ? 'Open Food Facts' : f.src === 'local' ? 'Kain estimate from a usual recipe' : f.src === 'chain' ? 'From the chain\'s published nutrition' : f.src === 'chainest' ? 'Kain estimate, the chain does not publish this' : f.src === 'usdab' ? 'USDA Branded Foods, from the label' : f.src === 'menustat' ? 'MenuStat 2018, from the restaurant\'s published nutrition. Menus change, so check if it looks off' : f.src === 'mine' ? 'Your food' : f.src === 'scan' ? 'From your photo' : ''].filter(Boolean).join(' · '))}</div>
+    <div class="row between mt16"><div><span class="big" id="fs-k">${fmt(kc)}</span><span class="sub"> kcal</span></div><div class="tiny" style="text-align:right">${f.unit ? 'weight not published' : fmt(g) + ' g'}<br>${Math.round(kc / tg * 100)}% of your day</div></div>
     <div class="row mt16" style="gap:16px">${rows}</div></div>
     <div class="sect"><span class="h2">How much</span></div>
     <div class="chips">${fs.ps.map((p, i) => `<button class="chip ${i === fs.pi ? 'on' : ''}" data-act="fs-p" data-i="${i}">${esc(p[0])}</button>`).join('')}</div>
@@ -219,7 +228,7 @@ function foodBody() {
     ${flagNotes(flags)}
     ${impactHtml(imp)}
     ${!fs.edit && eaten + kc > tg && kc > 0 ? `<div class="note ok mt12">This takes the day ${fmt(eaten + kc - tg)} kcal past your target.</div>` : ''}
-    ${more ? `<div class="sect"><span class="h2">Nutrition facts</span><span class="sub">for ${fmt(g)} g</span></div><div class="card facts" style="padding:4px 18px">${more}</div>` : ''}
+    ${more ? `<div class="sect"><span class="h2">Nutrition facts</span><span class="sub">for ${f.unit ? rnd(g / 100, 2) + ' serving' : fmt(g) + ' g'}</span></div><div class="card facts" style="padding:4px 18px">${more}</div>` : ''}
     ${f.how ? `<div class="tiny mt12" style="padding:0 4px">How this was worked out: ${esc(f.how)}</div>` : ''}${f.odd ? `<div class="note warn mt12">The numbers on this online entry look inconsistent. Check them against the label.</div>` : ''}
     ${!fs.edit && !fs.recipe && f.id.startsWith('r:') ? `<button class="btn ghost mt16" data-act="recipe-edit">Edit this recipe</button><button class="btn danger mt12" data-act="recipe-del">Delete recipe</button>` : f.src === 'mine' ? `<button class="btn ghost mt16" data-act="food-edit">Edit this food</button>${!fs.edit && !fs.recipe && f.id.startsWith('m:') ? `<button class="btn danger mt12" data-act="mine-del">Delete food</button>` : ''}` : `<button class="btn ghost mt16" data-act="food-fix">Numbers look wrong? Fix my copy</button>`}`;
 }
@@ -232,10 +241,10 @@ function impactHtml(imp) {
   const u = i => fmt(i.add, i.unit === 'g' ? 1 : 0) + ' ' + i.unit;
   const already = imp.filter(i => i.level === 'over' && i.room <= 0), tips = imp.filter(i => i.level === 'over' && i.room > 0), big = imp.filter(i => i.level === 'big');
   return (already.length ? `<div class="note bad mt12"><b>Already over today:</b> ${already.map(i => `${i.name.toLowerCase()} (+${u(i)})`).join(', ')}.</div>` : '')
-    + tips.slice(0, 2).map(i => `<div class="note bad mt12"><b>${i.name} goes over.</b> This adds ${u(i)}; you have ${fmt(i.room, i.unit === 'g' ? 1 : 0)} ${i.unit} left today.${i.maxGrams > 5 ? ` Up to about ${fmt(i.maxGrams)} g of this stays inside your limit.` : ''}</div>`).join('')
+    + tips.slice(0, 2).map(i => `<div class="note bad mt12"><b>${i.name} goes over.</b> This adds ${u(i)}; you have ${fmt(i.room, i.unit === 'g' ? 1 : 0)} ${i.unit} left today.${i.maxGrams > 5 ? (fs && fs.food && fs.food.unit ? ` About ${rnd(i.maxGrams / 100, 1)} of a serving stays inside your limit.` : ` Up to about ${fmt(i.maxGrams)} g of this stays inside your limit.`) : ''}</div>`).join('')
     + big.slice(0, 2).map(i => `<div class="note ok mt12"><b>${Math.round(i.share * 100)}% of your ${i.name.toLowerCase()} limit.</b> ${fmt(i.room, i.unit === 'g' ? 1 : 0)} ${i.unit} left after this.</div>`).join('');
 }
-A['fs-p'] = el => { fs.qText = null; const old = fs.ps[fs.pi][1]; fs.pi = +el.dataset.i; const g = fs.ps[fs.pi][1]; if (g === 1 || g === 100) { const gr = old * (fs.q || 0); fs.q = g === 1 ? Math.round(gr) : rnd(gr / 100, 2); } else if (old === 1 || old === 100) fs.q = 1; renderSheets(true); };
+A['fs-p'] = el => { fs.qText = null; const old = fs.ps[fs.pi][1]; fs.pi = +el.dataset.i; const g = fs.ps[fs.pi][1]; if (fs.food.unit) fs.q = 1; else if (g === 1 || g === 100) { const gr = old * (fs.q || 0); fs.q = g === 1 ? Math.round(gr) : rnd(gr / 100, 2); } else if (old === 1 || old === 100) fs.q = 1; renderSheets(true); };
 A['fs-step'] = el => { fs.qText = null; const step = fs.ps[fs.pi][1] === 1 ? 10 : fs.ps[fs.pi][1] === 100 ? 0.25 : 0.5; fs.q = Math.max(0, rnd((fs.q || 0) + step * (+el.dataset.d), 2)); renderSheets(true); };
 IN.fsq = el => { fs.qText = el.value; const v = num(el.value); fs.q = v == null ? 0 : v; clearTimeout(IN._t); IN._t = setTimeout(() => renderSheets(true), 450); };
 A['fs-meal'] = el => { fs.meal = el.dataset.meal; renderSheets(true); };
@@ -246,7 +255,7 @@ A['food-log'] = () => {
   const prev = ui.addMeal; ui.addMeal = fs.meal; const e = quickLog(fs.food, g, lab, fs.q); ui.addMeal = prev || fs.meal;
   const cb = fs.onLog; closeSheet(); if (cb) cb(e); toast('Logged'); updResults();
 };
-A.entry = el => { const e = (D.days[ui.day] || { e: [] }).e.find(x => x.id === el.dataset.id); if (!e) return; const f = DB.get(e.fid) || { id: e.fid, n: e.n, b: e.b, per: e.per, s: [], pu: e.pu, gi: e.gi, src: e.src }; openFood(Object.assign({}, f, { per: e.per, n: e.n }), e); };
+A.entry = el => { const e = (D.days[ui.day] || { e: [] }).e.find(x => x.id === el.dataset.id); if (!e) return; const f = DB.get(e.fid) || { id: e.fid, n: e.n, b: e.b, g: e.grp, per: e.per, s: e.unit ? [[typeof e.unit === 'string' ? e.unit : '1 serving', 100]] : [], pu: e.pu, gi: e.gi, src: e.src, unit: !!e.unit }; openFood(Object.assign({}, f, { per: e.per, n: e.n }), e); };
 A['entry-del'] = () => { removeEntry(ui.day, fs.edit.id); closeSheet(); toast('Removed'); };
 
 /* ----- quick add, own foods ----- */
@@ -266,8 +275,8 @@ A['quick-save'] = () => { const k = num($('#qa-k').value); const [p, c, f] = ['p
 let nfEdit = null;
 function openFoodForm(v, title, onSave) { nfEdit = { v, onSave }; openSheet({ id: 'nf', title, body: () => nutForm(nfEdit.v, true), foot: () => `<button class="btn acc" data-act="food-save">Save</button>` }); }
 A['food-new'] = () => openFoodForm({ n: addState.q.trim() }, 'New food', f => { openFood(f); });
-A['food-save'] = () => { const r = readNutForm(true); if (!r) return; const v = nfEdit.v; ['po', 'ca', 'fe', 'al', 'cf'].forEach(k => { if (v.per0 && v.per0[k] != null) r.per[k] = v.per0[k]; }); const food = { id: v.id && v.id.startsWith('m:') ? v.id : 'm:' + uid(), n: r.n, b: r.b, g: 'My foods', per: r.per, s: r.s, src: 'mine', code: v.code || '', pu: v.pu || null, gi: v.gi || null }; D.mine = D.mine.filter(f => f.id !== food.id); D.mine.unshift(food); saveK('mine'); DB.indexMine(); const cb = nfEdit.onSave; ui.sheets.pop(); if (topSheet() && topSheet().id === 'food') ui.sheets.pop(); renderSheets(); toast('Saved to My foods'); if (cb) cb(DB.byId[food.id]); };
-const formFromFood = f => { const s = (f.s && f.s[0]) || ['1 serving', 100], o = { id: f.id, n: f.n, b: f.b, sl: s[0], w: s[1], code: f.code, pu: f.pu, gi: f.gi, per0: f.per }; Object.keys(f.per).forEach(k => o[k] = rnd(f.per[k] * s[1] / 100, 1)); return o; };
+A['food-save'] = () => { const noW = !(parseFloat(($('#nf-w') || {}).value) > 0); const r = readNutForm(true); if (!r) return; const v = nfEdit.v; ['po', 'ca', 'fe', 'al', 'cf'].forEach(k => { if (v.per0 && v.per0[k] != null) r.per[k] = v.per0[k]; }); const food = { id: v.id && v.id.startsWith('m:') ? v.id : 'm:' + uid(), n: r.n, b: r.b, g: 'My foods', per: r.per, s: r.s, src: 'mine', code: v.code || '', pu: v.pu || null, gi: v.gi || null }; if (v.unit && noW) food.unit = true; D.mine = D.mine.filter(f => f.id !== food.id); D.mine.unshift(food); saveK('mine'); DB.indexMine(); const cb = nfEdit.onSave; ui.sheets.pop(); if (topSheet() && topSheet().id === 'food') ui.sheets.pop(); renderSheets(); toast('Saved to My foods'); if (cb) cb(DB.byId[food.id]); };
+const formFromFood = f => { const s = (f.s && f.s[0]) || ['1 serving', 100], o = { id: f.id, n: f.n, b: f.b, sl: s[0], w: f.unit ? '' : s[1], unit: !!f.unit, code: f.code, pu: f.pu, gi: f.gi, per0: f.per }; Object.keys(f.per).forEach(k => o[k] = rnd(f.per[k] * s[1] / 100, 1)); return o; };
 A['food-edit'] = () => openFoodForm(formFromFood(fs.food), 'Edit food', afterFix());
 A['food-fix'] = () => { const v = formFromFood(fs.food); v.id = ''; openFoodForm(v, 'Fix my copy', afterFix()); };
 
@@ -373,7 +382,7 @@ A['rc-del'] = el => { rc.items.splice(+el.dataset.i, 1); renderSheets(true); };
 A['rc-add'] = () => { const q0 = { q: '' }; openSheet({ id: 'rc-pick', title: 'Add ingredient', full: true, focus: '#rq', body: () => `<div class="search">${I.search}<input id="rq" class="input" placeholder="Search ingredient" autocomplete="off" data-in="rq" value="${esc(q0.q)}"></div><div id="rres" class="mt12"></div>` }); IN.rq = el => { q0.q = el.value; const res = DB.search(el.value, 30); $('#rres').innerHTML = res.length ? `<div class="list">${res.map(f => `<button class="item" data-act="rc-pick" data-id="${esc(f.id)}"><div class="grow"><div class="nm">${esc(f.loc || f.n)}</div><div class="ds">${fmt(f.per.k)} kcal per 100 g</div></div>${I.chev}</button>`).join('')}</div>` : ''; }; };
 function rcAmount(f) { const ps = DB.portions(f); fs = { food: f, ps, pi: 0, q: 1, edit: null, meal: 'lunch', recipe: true }; openSheet({ id: 'food', title: 'How much goes in', body: foodBody, foot: () => `<button class="btn acc" data-act="rc-take">Add to recipe</button>` }); }
 A['rc-pick'] = el => { const f = DB.get(el.dataset.id); ui.sheets.pop(); rcAmount(f); };
-const afterFix = () => { const c = fs; return f => { if (c.recipe) return rcAmount(f); if (!c.edit) return openFood(f, null, c.onLog); const e = c.edit, per = {}; NUT.forEach(k => { if (f.per[k] != null) per[k] = f.per[k]; }); Object.assign(e, { fid: f.id, n: f.n, b: f.b || '', per, pu: f.pu || null, gi: f.gi || null, src: f.src || '', est: false }); saveDay(ui.day); render(); openFood(f, e); }; };
+const afterFix = () => { const c = fs; return f => { if (c.recipe) return rcAmount(f); if (!c.edit) return openFood(f, null, c.onLog); const e = c.edit, per = {}; NUT.forEach(k => { if (f.per[k] != null) per[k] = f.per[k]; }); Object.assign(e, { fid: f.id, n: f.n, b: f.b || '', per, pu: f.pu || null, gi: f.gi || null, src: f.src || '', est: false }); if (e.unit && !f.unit && f.s && f.s[0]) { const n = e.g / 100; e.g = n * f.s[0][1]; e.lab = f.s[0][0]; e.q = n; } e.unit = f.unit ? (f.s && f.s[0] && f.s[0][0]) || '1 serving' : undefined; saveDay(ui.day); render(); openFood(f, e); }; };
 A['rc-paste'] = () => openSheet({ id: 'rc-paste', title: 'Paste ingredients', focus: '#rc-list', body: () => `<textarea id="rc-list" class="input" rows="8" placeholder="500 g chicken breast&#10;1 cup rice&#10;2 eggs"></textarea><p class="tiny mt8">One ingredient per line. Check each match afterwards.</p>`, foot: () => `<button class="btn acc" data-act="rc-import">Add these</button>` });
 A['rc-import'] = () => { const rows = parseFoods($('#rc-list').value); const ok = rows.filter(r => r.food && r.g > 0); if (!ok.length) return toast('No ingredients found'); ok.forEach(r => rc.items.push(makeEntry(r.food, r.g, '', 1, 'lunch'))); ui.sheets.pop(); renderSheets(); toast(ok.length + ' added' + (rows.length > ok.length ? ', ' + (rows.length - ok.length) + ' not found' : '') + '. Check each one.'); };
 A['rc-take'] = () => { const g = fsGrams(); if (!(g > 0)) return; rc.items.push(makeEntry(fs.food, g, fs.ps[fs.pi][0], fs.q, 'lunch')); ui.sheets.pop(); renderSheets(); };

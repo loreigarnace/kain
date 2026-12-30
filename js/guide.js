@@ -115,7 +115,7 @@ function compileRule(expr) {
 const contains = (name, w) => { const n = normTxt(w); return !!n && (' ' + name + ' ').indexOf(n) >= 0; };
 const startsWith = (name, w) => { const n = normTxt(w); return !!n && (name === n || name.indexOf(n + ' ') === 0); };
 Guide.flags = function (food) {
-  const p = food.per || {}, name = normTxt(food.n + ' ' + (food.loc || '') + ' ' + (food.g || '')), out = [];
+  const p = food.unit ? {} : food.per || {}, name = normTxt(food.n + ' ' + (food.loc || '') + ' ' + (food.g || '')), out = [];
   const as = p.as != null ? p.as : NaN, v = x => x == null ? NaN : x;
   const ids = Guide.active().map(c => c.id); const noK = Guide.labLinks().some(l => (l.disable_limits || []).includes('potassium_mg'));
   const noGood = Guide.active().some(c => c.suppress_good_flags);

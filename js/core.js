@@ -250,8 +250,8 @@ async function doRestore(file) {
   } catch (e) { toast('That file is not a Kain backup'); }
 }
 function csvExport() {
-  const rows = [['date', 'meal', 'food', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g', 'sugar_g', 'sat_fat_g', 'sodium_mg']];
-  Object.keys(D.days).sort().forEach(k => D.days[k].e.forEach(e => { const t = entryTotals(e); rows.push([k, e.meal, e.n, rnd(e.g, 1), rnd(t.k), rnd(t.p, 1), rnd(t.c, 1), rnd(t.f, 1), rnd(t.fb, 1), rnd(t.sg, 1), rnd(t.sf, 1), rnd(t.na)]); }));
+  const rows = [['date', 'meal', 'food', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g', 'sugar_g', 'sat_fat_g', 'sodium_mg', 'servings']];
+  Object.keys(D.days).sort().forEach(k => D.days[k].e.forEach(e => { const t = entryTotals(e); rows.push([k, e.meal, e.n, e.unit ? '' : rnd(e.g, 1), rnd(t.k), rnd(t.p, 1), rnd(t.c, 1), rnd(t.f, 1), rnd(t.fb, 1), rnd(t.sg, 1), rnd(t.sf, 1), rnd(t.na), e.unit ? rnd(e.g / 100, 2) : '']); }));
   const csv = rows.map(r => r.map(c => { if (typeof c === 'string' && /^[=+\-@\t\r]/.test(c)) c = "'" + c; return /[",\n\r]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
   const name = 'kain-diary-' + today() + '.csv', f = new File([csv], name, { type: 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => { });
@@ -265,7 +265,7 @@ function sumEntries(list) { const o = {}; NUT.forEach(k => o[k] = 0); o.known = 
 function dayTotals(k) { const d = D.days[k]; return sumEntries(d ? d.e : []); }
 function makeEntry(food, grams, label, qty, meal) {
   const per = {}; NUT.forEach(k => { if (food.per[k] != null) per[k] = food.per[k]; });
-  return { id: uid(), fid: food.id, n: food.n, grp: food.g || '', b: food.b || '', meal, g: grams, lab: label || '', q: qty || 1, per, pu: food.pu || null, gi: food.gi || null, src: food.src || '', est: !!food.est, t: Date.now() };
+  return { id: uid(), fid: food.id, n: food.n, grp: food.g || '', b: food.b || '', meal, g: grams, lab: label || '', q: qty || 1, per, pu: food.pu || null, gi: food.gi || null, src: food.src || '', est: !!food.est, unit: food.unit ? (typeof food.unit === 'string' ? food.unit : (food.s && food.s[0] && food.s[0][0]) || '1 serving') : undefined, t: Date.now() };
 }
 function logEntry(k, entry, food) {
   day(k).e.push(entry); saveDay(k);
@@ -275,7 +275,7 @@ function logEntry(k, entry, food) {
     D.usual[food.id] = { g: entry.g, lab: entry.lab, q: entry.q }; saveK('usual');
   }
 }
-const slimFood = f => ({ id: f.id, n: f.n, b: f.b || '', g: f.g || '', per: f.per, s: f.s || [], pu: f.pu || null, gi: f.gi || null, src: f.src || '', est: !!f.est, loc: f.loc || '' });
+const slimFood = f => ({ id: f.id, n: f.n, b: f.b || '', g: f.g || '', per: f.per, s: f.s || [], pu: f.pu || null, gi: f.gi || null, src: f.src || '', est: !!f.est, loc: f.loc || '', unit: f.unit || undefined });
 function removeEntry(k, id) { const d = D.days[k]; if (!d) return; d.e = d.e.filter(e => e.id !== id); saveDay(k); }
 function streak() { let n = 0, k = today(); if (!(D.days[k] && D.days[k].e.length)) k = addDays(k, -1); while (D.days[k] && D.days[k].e.length) { n++; k = addDays(k, -1); } return n; }
 

@@ -2,7 +2,7 @@
 /* Food database: USDA (public domain) + our Filipino and world layer + fast food chains + local-name aliases + the person's own foods.
    Every food: { id, n, b, g, per:{k,p,f,c,...} per 100 g, s:[[label, grams]], pu, gi, src, est, loc, _t } */
 const DB = { foods: [], byId: {}, ready: false, guide: null, picks: null, countries: [], loading: null };
-const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/m\s*&\s*m['’`]?s?\b/g, 'mms').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 DB.load = function () {
   if (DB.loading) return DB.loading;
@@ -105,6 +105,7 @@ DB.match = function (q, limit) {
 
 /* Portions shown for a food: the person's usual one first, the food's own household measures, then grams. */
 DB.portions = function (f) {
+  if (f.unit) return [[(f.s && f.s[0] && f.s[0][0]) || '1 serving', 100], ['Half of that', 50]]; // weight not published: logged by the serving, never by grams
   const list = [], seen = new Set();
   const push = (lab, g) => { const k = lab.toLowerCase(); if (!g || seen.has(k)) return; seen.add(k); list.push([lab, g]); };
   (f.s || []).forEach(p => push(String(p[0]), +p[1]));
@@ -142,7 +143,63 @@ OFF.byCode = async function (code) {
 };
 OFF.search = async function (q, signal) {
   const u = 'https://search.openfoodfacts.org/search?q=' + encodeURIComponent(q) + '&page_size=24&fields=code,product_name,brands,serving_size,serving_quantity,nutriments';
-  const r = await fetch(u, { signal }); if (!r.ok) throw new Error('off ' + r.status);
-  const d = await r.json(); return (d.hits || []).map(OFF.toFood).filter(f => f && !f.odd);
+  // the online list is slow and drops requests now and then: three tries, each with its own time limit
+  let err;
+  for (let i = 0; i < 3; i++) {
+    if (signal && signal.aborted) throw new DOMException('aborted', 'AbortError');
+    const ctl = new AbortController(), stop = () => ctl.abort(), t = setTimeout(stop, 7000 + i * 3000);
+    if (signal) signal.addEventListener('abort', stop, { once: true });
+    try {
+      const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('off ' + r.status);
+      const d = await r.json(); return (d.hits || []).map(OFF.toFood).filter(f => f && !f.odd);
+    } catch (e) { if (signal && signal.aborted) throw new DOMException('aborted', 'AbortError'); err = e; await new Promise(res => setTimeout(res, 500 + i * 700)); }
+    finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', stop); }
+  }
+  throw err;
+};
+
+/* The big list: USDA Branded Foods (packaged, public domain) and MenuStat (restaurant chains, NYC Health Department),
+   kept as small files beside the app. A word's file (big/t/<first 3 letters>.json) lists the foods that hold it;
+   the foods sit in big/i/<n>.json, short plain names first. Nothing is fetched until someone searches. */
+const Big = { t: {}, i: {} }, BIG_V = '2026-12-30b'; // BIG_V changes with every rebuild of the list, so old saved files are never mixed with new ones
+Big.get = function (kind, key) {
+  const m = Big[kind]; if (m[key]) return m[key];
+  const p = fetch('big/' + kind + '/' + key + '.json?v=' + BIG_V).then(r => r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error('big ' + r.status)));
+  m[key] = p; p.catch(() => { delete m[key]; }); return p;
+};
+Big.toFood = function (a) {
+  const per = {}, K = ['k', 'p', 'f', 'c', 'fb', 'sg', 'sf', 'na', 'ch']; K.forEach((k, j) => { if (a[2 + j] != null) per[k] = a[2 + j]; });
+  const fl = a[13] || 0, unit = !!(fl & 1), rest = !!(fl & 2);
+  // the id is the food itself, not its place in the list, so a saved food survives a rebuild
+  return { id: 'b:' + a[0] + '|' + (a[1] || '') + '|' + a[2], n: a[0], b: a[1] || '', g: rest ? 'Fast food' : 'Packaged', per, s: unit ? [[a[11] || '1 serving', 100]] : a[12] ? [[a[11] || '1 serving', a[12]]] : [], src: rest ? 'menustat' : 'usdab', unit, _t: normTxt(a[0] + ' ' + (a[1] || '')) };
+};
+/* Whole-word singulars of a typed plural: fries -> fry, sandwiches -> sandwich, cookies -> cookie. */
+Big.forms = tk => { const f = []; if (tk.length > 3 && tk.endsWith('s')) { f.push(tk.slice(0, -1)); if (tk.length > 4 && tk.endsWith('ies')) f.push(tk.slice(0, -3) + 'y'); if (/(oes|ches|shes|sses|xes)$/.test(tk)) f.push(tk.slice(0, -2)); } return f; };
+Big.search = async function (q, limit) {
+  const all = [...new Set(normTxt(q).split(' ').filter(t => t.length >= 2 && !/^\d+$/.test(t)))];
+  let toks = all.filter(t => !/^(and|the|of|with)$/.test(t)); if (!toks.length) toks = all;
+  if (toks.length > 1 && toks[toks.length - 1].length < 3) toks = toks.slice(0, -1); // a short last word is still being typed
+  toks = toks.slice(0, 6); if (!toks.length) return [];
+  const forms = toks.map(Big.forms), hit = (w, i) => (toks[i].length >= 3 ? w.startsWith(toks[i]) : w === toks[i]) || forms[i].includes(w);
+  const lists = await Promise.all(toks.map(async (tk, i) => {
+    const keys = [...new Set([tk].concat(forms[i]).map(w => w.slice(0, 3)))], shards = await Promise.all(keys.map(k => Big.get('t', k)));
+    const runs = []; shards.forEach(sh => { if (sh) for (const w in sh) if (hit(w, i)) runs.push(sh[w]); });
+    if (!runs.length) return [];
+    if (runs.length === 1) { const d = runs[0], o = new Array(d.length); let x = 0; for (let j = 0; j < d.length; j++) o[j] = x += d[j]; return o; }
+    const set = new Set(); for (const d of runs) { let x = 0; for (let j = 0; j < d.length; j++) set.add(x += d[j]); }
+    return [...set].sort((a, b) => a - b);
+  }));
+  if (lists.some(l => !l.length)) return [];
+  lists.sort((a, b) => a.length - b.length);
+  let ids = lists[0];
+  for (let i = 1; i < lists.length && ids.length; i++) { const s = new Set(lists[i]); ids = ids.filter(x => s.has(x)); }
+  // a wide net first (within a few files), then the foods whose NAME holds the typed words lead those that only match by brand
+  const cand = [], chunks = new Set();
+  for (const id of ids) { const c = id >> 8; if (!chunks.has(c) && chunks.size >= 14) continue; chunks.add(c); cand.push(id); if (cand.length >= 300) break; }
+  const data = {}; let bad = 0; await Promise.all([...chunks].map(async c => { data[c] = await Big.get('i', c).catch(() => { bad++; return null; }); }));
+  if (bad && bad === chunks.size) throw new Error('big offline');
+  const rows = []; cand.forEach((id, at) => { const a = data[id >> 8] && data[id >> 8][id & 255]; if (!a) return; const nw = normTxt(a[0]).split(' '); let sc = 0; toks.forEach((t, i) => { if (nw.some(w => hit(w, i))) sc++; }); rows.push({ a, sc, at }); });
+  rows.sort((x, y) => y.sc - x.sc || x.at - y.at);
+  return rows.slice(0, limit || 24).map(r => Big.toFood(r.a));
 };
 const validGTIN = c => { if (!/^\d{8}$|^\d{12,14}$/.test(c)) return false; const d = c.split('').map(Number), chk = d.pop(); let s = 0; d.reverse().forEach((x, i) => s += x * (i % 2 ? 1 : 3)); return (10 - s % 10) % 10 === chk; };
