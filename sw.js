@@ -1,7 +1,7 @@
-const C = 'sakto-v27', DATA = 'sakto-data-v1', PICS = 'sakto-img-v2';
+const C = 'sakto-v28', DATA = 'sakto-data-v1', PICS = 'sakto-img-v2';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'logo-mark.svg', 'logo-word.svg',
   'js/core.js', 'js/db.js', 'js/calc.js', 'js/guide.js', 'js/health.js', 'js/scan.js', 'js/labs.js', 'js/photo.js', 'js/progress.js', 'js/import.js', 'js/check.js', 'js/tour.js', 'js/intro.js', 'audio/intro.m4a', 'js/ui.js',
-  'data/usda.json', 'data/local.json', 'data/alias.json', 'data/guide.json', 'data/picks.json', 'data/countries.json', 'data/credits.json', 'vendor/barcode-ponyfill.js', 'vendor/zxing_reader.wasm'];
+  'data/usda.json', 'data/local.json', 'data/alias.json', 'data/guide.json', 'data/picks.json', 'data/countries.json', 'data/chains.json', 'data/credits.json', 'vendor/barcode-ponyfill.js', 'vendor/zxing_reader.wasm'];
 // Always fetch fresh copies when installing, never the browser's older ones.
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => { })))).then(() => self.skipWaiting()));

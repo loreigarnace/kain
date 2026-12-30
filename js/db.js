@@ -1,5 +1,5 @@
 'use strict';
-/* Food database: USDA (public domain) + our Filipino and world layer + local-name aliases + the person's own foods.
+/* Food database: USDA (public domain) + our Filipino and world layer + fast food chains + local-name aliases + the person's own foods.
    Every food: { id, n, b, g, per:{k,p,f,c,...} per 100 g, s:[[label, grams]], pu, gi, src, est, loc, _t } */
 const DB = { foods: [], byId: {}, ready: false, guide: null, picks: null, countries: [], loading: null };
 const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -7,7 +7,7 @@ const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u
 DB.load = function () {
   if (DB.loading) return DB.loading;
   const get = (u, opt) => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); }).catch(e => { if (opt) return null; throw e; });
-  DB.loading = Promise.all([get('data/usda.json'), get('data/local.json', true), get('data/alias.json', true), get('data/guide.json', true), get('data/picks.json', true), get('data/countries.json', true)]).then(([u, loc, al, guide, picks, countries]) => {
+  DB.loading = Promise.all([get('data/usda.json'), get('data/local.json', true), get('data/alias.json', true), get('data/guide.json', true), get('data/picks.json', true), get('data/countries.json', true), get('data/chains.json', true)]).then(([u, loc, al, guide, picks, countries, chains]) => {
     const foods = [], C = u.cols, ix = {}; C.forEach((c, i) => ix[c] = i);
     const byName = {};
     for (const r of u.foods) {
@@ -24,6 +24,13 @@ DB.load = function () {
       if (per.k == null) continue;
       const al = (x.aka || []).map(normTxt), aka = al.join(' ');
       foods.push({ id: 'l:' + x.n, n: x.n, g: x.g || '', per, s: x.s || [], pu: x.pu || null, gi: x.gi || null, src: 'local', est: true, how: x.how || '', _t: normTxt(x.n) + ' ' + aka, _al: al, _r: 2 });
+    }
+    /* fast food and cafe chains: numbers per 100 g worked from the serving the chain sells; o = read from the chain's own published nutrition */
+    for (const x of (chains || [])) {
+      const per = {}; for (const k of NUT) if (x[k] != null) per[k] = x[k];
+      if (per.k == null || !x.b) continue;
+      const al = (x.aka || []).map(normTxt);
+      foods.push({ id: 'c:' + x.b + '|' + x.n, n: x.n, b: x.b, g: x.g || 'Fast food', per, s: x.s || [], pu: x.pu || null, gi: x.gi || null, src: x.o ? 'chain' : 'chainest', est: !x.o, how: x.how || '', _t: normTxt(x.b + ' ' + x.n) + ' ' + al.join(' '), _al: al, _bt: normTxt(x.b), _r: 1 });
     }
     DB.foods = foods; DB.byId = {}; foods.forEach(f => DB.byId[f.id] = f);
     DB.guide = guide; DB.picks = picks; DB.countries = countries || []; DB.ready = true; DB.indexMine();
@@ -83,6 +90,7 @@ DB.match = function (q, limit) {
     if (f._al && f._al.includes(nq)) score += 30; // the whole query is one of this food's local names
     score += (f._r || 0) * 5;
     score += Math.min(12, (D.freq[f.id] || 0) * 3);
+    if (f._bt) score += toks.some(tk => (' ' + f._bt).includes(' ' + tk)) ? 10 : -8; // chain items lead only when the chain is typed
     score -= Math.min(14, name.length / 7);
     if (/\b(raw|dry|dehydrated|powder|mix|uncooked|unprepared)\b/.test(name)) score -= 3;
     if (/\b(baby|infant|toddler)\b/.test(name)) score -= 8;

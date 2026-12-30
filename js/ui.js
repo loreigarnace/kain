@@ -209,7 +209,7 @@ function foodBody() {
   const imp = fs.edit ? [] : Guide.impact(f, g, ui.day), kc = v('k') || 0, tg = Calc.target(ui.day).kcal, eaten = dayTotals(ui.day).k;
   const rows = [['p', 'var(--pro)'], ['c', 'var(--carb)'], ['f', 'var(--fat)']].map(m => `<div class="macro"><b>${fmt(v(m[0]), 1)} g</b><small>${NUT_INFO[m[0]][0]}</small>${bar((v(m[0]) || 0) * (m[0] === 'f' ? 9 : 4) / Math.max(1, kc), m[1])}</div>`).join('');
   const more = ['fb', 'sg', 'as', 'sf', 'na', 'po', 'ch', 'ca', 'fe', 'al', 'cf'].filter(k => per[k] != null || k === 'as').map(k => { const val = k === 'as' ? Guide.addedSugar({ n: f.n, g: f.g, per }) * g / 100 : v(k); if (k === 'as' && !val && per.as == null) return ''; return `<div class="row between" style="padding:9px 0;border-top:1px solid var(--line)"><span class="sub">${NUT_INFO[k][0]}${k === 'as' && per.as == null ? ' (estimate)' : ''}</span><span class="num" style="font-weight:600">${fmt(val, NUT_INFO[k][2])} ${NUT_INFO[k][1]}</span></div>`; }).join('');
-  return `<div class="card"><div class="h2">${esc(f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.loc : f.n)}</div><div class="tiny mt4">${esc([f.b, f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.n : '', f.src === 'usda' ? 'USDA' : f.src === 'off' ? 'Open Food Facts' : f.src === 'local' ? 'Kain estimate from a usual recipe' : f.src === 'mine' ? 'Your food' : f.src === 'scan' ? 'From your photo' : ''].filter(Boolean).join(' · '))}</div>
+  return `<div class="card"><div class="h2">${esc(f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.loc : f.n)}</div><div class="tiny mt4">${esc([f.b, f.loc && normTxt(f.loc) !== normTxt(f.n) ? f.n : '', f.src === 'usda' ? 'USDA' : f.src === 'off' ? 'Open Food Facts' : f.src === 'local' ? 'Kain estimate from a usual recipe' : f.src === 'chain' ? 'From the chain\'s published nutrition' : f.src === 'chainest' ? 'Kain estimate, the chain does not publish this' : f.src === 'mine' ? 'Your food' : f.src === 'scan' ? 'From your photo' : ''].filter(Boolean).join(' · '))}</div>
     <div class="row between mt16"><div><span class="big" id="fs-k">${fmt(kc)}</span><span class="sub"> kcal</span></div><div class="tiny" style="text-align:right">${fmt(g)} g<br>${Math.round(kc / tg * 100)}% of your day</div></div>
     <div class="row mt16" style="gap:16px">${rows}</div></div>
     <div class="sect"><span class="h2">How much</span></div>
@@ -610,6 +610,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (S.fast.on && S.fast.start && ui.tab === 'today' && !ui.sheets.length && document.visibilityState === 'visible' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) render(); }, 60000);
 
 (async function boot() {
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })); // the later scripts (tour, intro) must be in before boot uses them
   loadS(); await loadD(); render();
   // the intro film: once per person, in the installed app (or wherever the install guide is not showing)
   const film = Intro.want() && !Tour.wantInstall(); if (film) Intro.open();
