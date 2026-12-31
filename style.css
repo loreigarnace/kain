@@ -559,3 +559,4 @@ input[type=date].input::-webkit-date-and-time-value{text-align:left;margin:0}
 .sw.open .sw-del{visibility:visible}
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px}
 .toast-undo{font-weight:700;color:#FFB27A;padding:6px 2px}
+.sw-on .totop{opacity:0!important;pointer-events:none!important}

@@ -7,6 +7,7 @@ const stateColor = s => s === 'over' ? 'var(--bad)' : s === 'near' ? 'var(--warn
 const kgTxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + wFmt(Math.abs(v), 2); // takes kg, shows the person's unit
 
 function render() {
+  document.body.classList.remove('sw-on');
   const app = $('#app'); if (!app) return;
   if (typeof Tour !== 'undefined' && Tour.wantInstall()) { app.innerHTML = Tour.installHtml(); return; }
   if (!S.onboarded) { const o = $('.ob', app), top = o && o.classList.contains(Onb.at) ? o.scrollTop : 0; app.innerHTML = Onb.html(); if (top) $('.ob', app).scrollTop = top; return; }
@@ -260,7 +261,7 @@ A['entry-rm'] = el => { const k = ui.day, d = D.days[k], i = d ? d.e.findIndex(x
 /* Swipe a diary row left to show Remove. Only a clearly sideways drag counts, so scrolling the page is never caught. */
 (() => {
   const W = 92; let it = null, x0 = 0, y0 = 0, base = 0, dx = 0, mode = 0, open = null, block = 0;
-  const set = (el, x, anim) => { el.style.transition = anim ? 'transform .26s cubic-bezier(.2,.8,.2,1)' : 'none'; el.style.transform = x ? 'translateX(' + x + 'px)' : ''; el.parentNode.classList.toggle('open', x < 0); };
+  const set = (el, x, anim) => { el.style.transition = anim ? 'transform .26s cubic-bezier(.2,.8,.2,1)' : 'none'; el.style.transform = x ? 'translateX(' + x + 'px)' : ''; el.parentNode.classList.toggle('open', x < 0); document.body.classList.toggle('sw-on', x < 0); };
   const shut = () => { if (open && open.isConnected) set(open, 0, true); open = null; };
   document.addEventListener('touchstart', ev => { const el = ev.target.closest('.sw > .item'); if (open && open !== el) { const onDel = ev.target.closest('.sw-del'); if (!onDel) shut(); } it = el; if (!it) return; const t = ev.touches[0]; x0 = t.clientX; y0 = t.clientY; base = open === it ? -W : 0; dx = 0; mode = 0; }, { passive: true });
   document.addEventListener('touchmove', ev => { if (!it) return; const t = ev.touches[0], mx = t.clientX - x0, my = t.clientY - y0; if (!mode) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; mode = Math.abs(mx) > Math.abs(my) * 1.3 ? 1 : 2; } if (mode !== 1) return; if (ev.cancelable) ev.preventDefault(); let x = base + mx; if (x > 0) x = 0; if (x < -W) x = -W - (-W - x) * 0.25; dx = x; set(it, x, false); }, { passive: false });
