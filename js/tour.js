@@ -45,9 +45,9 @@ A['ti-prompt'] = () => { const p = Tour.prompt; if (!p) return; p.prompt(); (p.u
 /* tab: screen to be on. sel: what to light up (first match). tap: the person taps the lit thing itself to move on. */
 Tour.steps = () => [
   { tab: 'today', t: S.tourSeen ? 'Kain has new things' : 'A quick look around', s: 'One minute, and you tap along on the real app. You can replay this any time from Me.', go: 'Show me' },
-  { tab: 'today', sel: '.hero', t: 'Your day at a glance', s: 'How much you can still eat today. It moves as you log food and as you burn energy.' },
-  { tab: 'today', sel: '.mtiles', t: 'Each number has its own colour', s: 'Protein is pink, carbs are amber, fat is blue. Eaten is violet, burned is orange, active is green.' },
-  { tab: 'today', sel: '.fab', t: 'Add what you ate', s: 'Search in Filipino, Bisaya, English or any language, scan a barcode, take a photo of the meal, or just say it out loud.' },
+  { tab: 'today', sel: '.card.cal', t: 'Your day at a glance', s: 'How much you can still eat today. It moves as you log food and as you burn energy.' },
+  { tab: 'today', sel: '.card.macros', t: 'Each number has its own colour', s: 'Protein is pink, carbs are amber, fat is blue. The colour is in the small bar under each number.' },
+  { tab: 'today', sel: '.pillbtn', t: 'Add what you ate', s: 'Search in Filipino, Bisaya, English or any language, scan a barcode, take a photo of the meal, or just say it out loud.' },
   { tab: 'today', sel: '.tab[data-tab="check"]', tap: 1, t: 'Now tap Check', s: 'This tab is new. It answers "should I eat this?" before you eat it.' },
   { tab: 'check', sel: '.stack,.search', t: 'Scan it before you eat it', s: 'Scan the barcode or the nutrition label, or type the food. Kain says eat it, have half, or skip it, using your conditions and what you have had today.' },
   { tab: 'check', sel: '.tab[data-tab="guide"]', tap: 1, t: 'Now tap Guide', s: 'How to eat for your body.' },
