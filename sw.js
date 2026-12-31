@@ -1,4 +1,4 @@
-const C = 'sakto-v29', DATA = 'sakto-data-v1', PICS = 'sakto-img-v2', BIG = 'sakto-big-2026-12-30b';
+const C = 'sakto-v30', DATA = 'sakto-data-v1', PICS = 'sakto-img-v2', BIG = 'sakto-big-2026-12-30b';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'logo-mark.svg', 'logo-word.svg',
   'js/core.js', 'js/db.js', 'js/calc.js', 'js/guide.js', 'js/health.js', 'js/scan.js', 'js/labs.js', 'js/photo.js', 'js/progress.js', 'js/import.js', 'js/check.js', 'js/tour.js', 'js/intro.js', 'audio/intro.m4a', 'js/ui.js',
   'data/usda.json', 'data/local.json', 'data/alias.json', 'data/guide.json', 'data/picks.json', 'data/countries.json', 'data/chains.json', 'data/credits.json', 'vendor/barcode-ponyfill.js', 'vendor/zxing_reader.wasm'];
