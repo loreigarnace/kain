@@ -281,7 +281,8 @@ function streak() { let n = 0, k = today(); if (!(D.days[k] && D.days[k].e.lengt
 
 /* ---------- toast, sheets ---------- */
 let toastT = 0;
-function toast(msg) { const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
+function toastUndo(msg, undo) { const t = $('#toast'); if (!t) return; t.textContent = ''; const s = document.createElement('span'); s.textContent = msg; const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = 'Undo'; b.onclick = () => { t.classList.remove('on'); undo(); }; t.append(s, b); t.classList.add('on', 'act'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on', 'act'), 5000); }
+function toast(msg) { const tt = $('#toast'); if (tt) tt.classList.remove('act'); const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 const I = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',

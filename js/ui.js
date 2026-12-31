@@ -105,7 +105,7 @@ function mealCard(k, m) {
   const pct = S.goal.mealPct && S.goal.mealPct[m[0]] ? Math.round(Calc.target(k).kcal * S.goal.mealPct[m[0]] / 100) : null;
   return `<div class="mealhead"><span class="ico lg warm">${MEAL_EMO[m[0]] || gi('plate')}</span><span class="h2">${m[1]}</span><span class="sub num">${list.length ? fmt(t.k) + (pct ? ' / ' + fmt(pct) : '') + ' kcal' : (pct ? 'aim ' + fmt(pct) + ' kcal' : '')}</span></div>
     ${list.length ? `<div class="tiny num" style="margin:-4px 4px 10px 62px">Protein ${fmt(t.p)} g · ${S.goal.netCarbs ? 'Net carbs' : 'Carbs'} ${fmt(S.goal.netCarbs ? Math.max(0, t.c - t.fb) : t.c)} g · Fat ${fmt(t.f)} g</div>` : ''}
-    <div class="list">${list.map(e => { const et = entryTotals(e); return `<button class="item" data-act="entry" data-id="${e.id}"><span class="ico">${foodEmoji(e.n, e.grp)}</span><div class="grow"><div class="nm ell">${esc(e.n)}</div><div class="ds ell">${esc(portionText(e))}${e.b ? ' · ' + esc(e.b) : ''}</div></div><span class="kc">${fmt(et.k)}</span></button>`; }).join('')}
+    <div class="list">${list.map(e => { const et = entryTotals(e); return `<div class="sw"><button class="sw-del" data-act="entry-rm" data-id="${e.id}" tabindex="-1" aria-label="Remove ${esc(e.n)}">Remove</button><button class="item" data-act="entry" data-id="${e.id}"><span class="ico">${foodEmoji(e.n, e.grp)}</span><div class="grow"><div class="nm ell">${esc(e.n)}</div><div class="ds ell">${esc(portionText(e))}${e.b ? ' · ' + esc(e.b) : ''}</div></div><span class="kc">${fmt(et.k)}</span></button></div>`; }).join('')}
     <div class="item" style="min-height:52px"><button class="grow row c-acc" style="font-weight:650;gap:8px" data-act="add" data-meal="${m[0]}"><span class="add">+</span>Add food</button>${list.length ? `<button class="link" data-act="meal-menu" data-meal="${m[0]}">More</button>` : (hasMeal(addDays(k, -1), m[0]) ? `<button class="link" data-act="copy-yday" data-meal="${m[0]}">Same as yesterday</button>` : '')}</div></div>`;
 }
 const hasMeal = (k, meal) => !!(D.days[k] && D.days[k].e.some(e => e.meal === meal));
@@ -256,6 +256,19 @@ A['food-log'] = () => {
   const cb = fs.onLog; closeSheet(); if (cb) cb(e); toast('Logged'); updResults();
 };
 A.entry = el => { const e = (D.days[ui.day] || { e: [] }).e.find(x => x.id === el.dataset.id); if (!e) return; const f = DB.get(e.fid) || { id: e.fid, n: e.n, b: e.b, g: e.grp, per: e.per, s: e.unit ? [[typeof e.unit === 'string' ? e.unit : '1 serving', 100]] : [], pu: e.pu, gi: e.gi, src: e.src, unit: !!e.unit }; openFood(Object.assign({}, f, { per: e.per, n: e.n }), e); };
+A['entry-rm'] = el => { const k = ui.day, d = D.days[k], i = d ? d.e.findIndex(x => x.id === el.dataset.id) : -1; if (i < 0) return; const e = d.e[i]; removeEntry(k, e.id); render(); toastUndo('Removed ' + e.n, () => { const dd = day(k); dd.e.splice(Math.min(i, dd.e.length), 0, e); saveDay(k); render(); }); };
+/* Swipe a diary row left to show Remove. Only a clearly sideways drag counts, so scrolling the page is never caught. */
+(() => {
+  const W = 92; let it = null, x0 = 0, y0 = 0, base = 0, dx = 0, mode = 0, open = null, block = 0;
+  const set = (el, x, anim) => { el.style.transition = anim ? 'transform .26s cubic-bezier(.2,.8,.2,1)' : 'none'; el.style.transform = x ? 'translateX(' + x + 'px)' : ''; el.parentNode.classList.toggle('open', x < 0); };
+  const shut = () => { if (open && open.isConnected) set(open, 0, true); open = null; };
+  document.addEventListener('touchstart', ev => { const el = ev.target.closest('.sw > .item'); if (open && open !== el) { const onDel = ev.target.closest('.sw-del'); if (!onDel) shut(); } it = el; if (!it) return; const t = ev.touches[0]; x0 = t.clientX; y0 = t.clientY; base = open === it ? -W : 0; dx = 0; mode = 0; }, { passive: true });
+  document.addEventListener('touchmove', ev => { if (!it) return; const t = ev.touches[0], mx = t.clientX - x0, my = t.clientY - y0; if (!mode) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; mode = Math.abs(mx) > Math.abs(my) * 1.3 ? 1 : 2; } if (mode !== 1) return; if (ev.cancelable) ev.preventDefault(); let x = base + mx; if (x > 0) x = 0; if (x < -W) x = -W - (-W - x) * 0.25; dx = x; set(it, x, false); }, { passive: false });
+  const end = () => { if (!it) return; if (mode === 1) { block = performance.now(); if (dx < -W * 0.45) { set(it, -W, true); open = it; } else { set(it, 0, true); if (open === it) open = null; } } it = null; mode = 0; };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  // a tap on an open row closes it instead of opening the food; a tap right after a swipe does nothing
+  document.addEventListener('click', ev => { const el = ev.target.closest('.sw > .item'); if (performance.now() - block < 350 && el) { ev.stopPropagation(); ev.preventDefault(); return; } if (open && el === open) { ev.stopPropagation(); ev.preventDefault(); shut(); } }, true);
+})();
 A['entry-del'] = () => { removeEntry(ui.day, fs.edit.id); closeSheet(); toast('Removed'); };
 
 /* ----- quick add, own foods ----- */
