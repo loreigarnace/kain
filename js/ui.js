@@ -31,7 +31,6 @@ const TAB_NAME = { today: 'Today', progress: 'Progress', check: 'Check', guide: 
 function whereAmI() {
   const page = $('#app>.page'), bar = $('#app>.here'), up = $('#app>.totop'); if (!page || !bar || !up) return;
   const y = page.scrollTop; up.classList.toggle('on', y > 700);
-  const fab = $('#app .fab'); if (fab) { const vh = page.clientHeight; fab.classList.toggle('away', [...page.querySelectorAll('.pillbtn')].some(p => { const r = p.getBoundingClientRect(); return r.bottom > 60 && r.top < vh - 40; })); }
   if (y < 70) { bar.classList.remove('on'); return; }
   const line = bar.getBoundingClientRect().bottom + 6, above = el => el.getBoundingClientRect().top < line;
   let sect = null, fold = null, eye = null;
@@ -63,13 +62,13 @@ function pageToday() {
   const k = ui.day, tot = dayTotals(k), tg = Calc.target(k), mac = Calc.macros(k), left = tg.kcal - tot.k, bal = Calc.balance(k), st = streak();
   const over = left < 0;
   const pctDay = tg.kcal ? tot.k / tg.kcal : 0, hello = k === today() ? (new Date().getHours() < 11 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening') + (S.profile.name ? ', ' + esc(S.profile.name.split(' ')[0]) : '') : '';
-  const hero = `<div class="card cal${over ? ' over' : ''}"><div class="row between"><div><div class="lbl">${over ? 'Over by' : 'Left to eat'}</div><div class="big" data-count="${Math.abs(Math.round(left))}">${fmt(Math.abs(left))}</div><div class="sub">${fmt(tot.k)} eaten of ${fmt(tg.kcal)} kcal</div></div>
-    ${ring(pctDay, 84, 9, over ? 'var(--bad)' : 'var(--acc)', `<span class="pc">${Math.round(pctDay * 100)}%</span>`, 'var(--track)')}</div></div>
-    <div class="card macros mt12">${[['Protein', tot.p, mac.p, 'var(--pro)'], [S.goal.netCarbs ? 'Net carbs' : 'Carbs', S.goal.netCarbs ? Math.max(0, tot.c - tot.fb) : tot.c, mac.c, 'var(--carb)'], ['Fat', tot.f, mac.f, 'var(--fat)']].map(m => `<div><div class="lbl">${m[0]}</div><b class="num">${fmt(m[1])}<span> / ${fmt(m[2])} g</span></b>${bar(m[2] ? m[1] / m[2] : 0, m[3])}</div>`).join('')}</div>`;
+  const hero = `<div class="hero${over ? ' over' : ''}"><div class="row between top"><div><div class="eyebrow">${over ? 'Over by' : 'Left to eat'}</div><div class="big mt8" data-count="${Math.abs(Math.round(left))}">${fmt(Math.abs(left))}</div><div class="sub mt8">${fmt(tot.k)} eaten of ${fmt(tg.kcal)} kcal</div></div>
+    ${ring(pctDay, 104, 11, '#fff', `<span class="tiny">${Math.round(pctDay * 100)}%</span>`, 'rgba(255,255,255,.26)')}</div></div>
+    <div class="mtiles">${[['Protein', tot.p, mac.p, 'var(--pro)'], [S.goal.netCarbs ? 'Net carbs' : 'Carbs', S.goal.netCarbs ? Math.max(0, tot.c - tot.fb) : tot.c, mac.c, 'var(--carb)'], ['Fat', tot.f, mac.f, 'var(--fat)']].map(m => `<div class="mtile" style="--c:${m[3]}">${ring(m[2] ? m[1] / m[2] : 0, 46, 5.5, m[3], '', `color-mix(in srgb, ${m[3]} 22%, #fff)`)}<b>${fmt(m[1])}<span class="tiny"> / ${fmt(m[2])} g</span></b><small><em></em>${m[0]}</small></div>`).join('')}</div>`;
   return `<div class="row between"><button data-act="calendar" style="text-align:left"><span class="tiny" style="display:block;font-weight:600;margin-bottom:1px">${hello}</span><span class="row" style="gap:6px"><span class="title">${nice(k)}</span>${I.chev}</span></button>
-    <div class="row" style="gap:8px">${st ? `<span class="streak">${st} day streak</span>` : ''}</div></div>
-    ${weekStrip()}<div class="mt16">${hero}</div><div class="sect"><span class="h2">Meals</span></div>
-    ${MEALS.map(m => mealCard(k, m)).join('')}${balanceCard(k, bal)}${replenishCard(k)}${limitsCard(k)}${waterCard(k)}${fastCard()}${exerciseCard(k)}`;
+    <div class="row" style="gap:8px">${st ? `<span class="chip" style="background:var(--acc-soft);color:var(--acc-ink)">${st} day${st > 1 ? 's' : ''}</span>` : ''}</div></div>
+    ${weekStrip()}<div class="mt16">${hero}</div>${balanceCard(k, bal)}${replenishCard(k)}${limitsCard(k)}
+    ${MEALS.map(m => mealCard(k, m)).join('')}${waterCard(k)}${fastCard()}${exerciseCard(k)}`;
 }
 function balanceCard(k, bal) {
   if (!bal) return `<button class="card mt12 row" data-act="edit-profile" style="width:100%;text-align:left"><div class="grow"><b>Add your height and weight</b><div class="sub">So Kain can work out what you burn.</div></div>${I.chev}</button>`;
@@ -78,9 +77,9 @@ function balanceCard(k, bal) {
   const gm = S.goal.mode, want = gm === 'lose' ? 'deficit' : gm === 'gain' ? 'surplus' : 'even'; const col = bal.state === want ? 'var(--good)' : bal.state === 'even' || want === 'even' ? 'var(--fat)' : 'var(--bad)';
   const sub = isT ? (b.src === 'watch-today' ? `Watch so far ${fmt(b.soFar)} kcal. Full day expected ${fmt(b.total)}.` : src ? 'From your usual days on the watch.' : 'Estimated from your height, weight and age.') : (b.src === 'watch-part' ? 'Your watch sent only part of this day, so resting energy is estimated.' : src ? 'Measured by your watch.' : 'Estimated from your height, weight and age.');
   const note = bal.eaten < 300 ? 'Log your meals to see where the day lands.' : bal.state === 'even' ? 'Eating about what you burn. Weight holds.' : `${isT ? 'If the day ends here: about ' : 'About '}${kgTxt(bal.kg)} of body weight.`;
-  return `<button class="card tone-e mt12" data-act="burn-info" style="width:100%;text-align:left"><div class="row between"><div class="eyebrow grow">Energy balance</div><span class="pill" style="background:color-mix(in srgb,${col} 14%,transparent);color:${col}">${word}${bal.state === 'even' ? '' : ' ' + fmt(Math.abs(bal.diff))}</span>${I.chev}</div>
-    <div class="row mt12" style="gap:0"><div class="grow"><div class="mid">${fmt(bal.eaten)}</div><div class="tiny">eaten</div></div><div class="grow"><div class="mid">${fmt(b.total)}</div><div class="tiny">burned${src ? ' · watch' : ''}</div></div><div class="grow"><div class="mid">${fmt(b.active)}</div><div class="tiny">of it active</div></div></div>
-    ${(() => { const mx = Math.max(b.total, bal.eaten, 1) * 1.08; return `<div class="track mt16"><i style="width:${clamp(bal.eaten / mx, 0, 1) * 100}%;background-color:var(--eat)"></i><u style="left:calc(${clamp(b.total / mx, 0, 1) * 100}% - 1.5px);background:var(--ink)"></u></div><div class="tiny mt8">The bar is what you ate. The line is what you burn.</div>`; })()}
+  return `<button class="card tone-e mt12" data-act="burn-info" style="width:100%;text-align:left"><div class="row between"><div class="eyebrow">Energy balance</div><span class="pill" style="background:color-mix(in srgb,${col} 14%,transparent);color:${col}">${word}${bal.state === 'even' ? '' : ' ' + fmt(Math.abs(bal.diff))}</span></div>
+    <div class="row mt12" style="gap:0"><div class="grow en" style="--c:var(--eat)"><div class="mid">${fmt(bal.eaten)}</div><div class="tiny"><em></em>eaten</div></div><div class="grow en" style="--c:var(--burn)"><div class="mid">${fmt(b.total)}</div><div class="tiny"><em></em>burned${src ? ' · watch' : ''}</div></div><div class="grow en" style="--c:var(--act)"><div class="mid">${fmt(b.active)}</div><div class="tiny"><em></em>of it active</div></div></div>
+    ${(() => { const mx = Math.max(b.total, bal.eaten, 1) * 1.08; return `<div class="track mt16"><i style="width:${clamp(bal.eaten / mx, 0, 1) * 100}%;background-color:var(--eat)"></i><u style="left:calc(${clamp(b.total / mx, 0, 1) * 100}% - 1.5px);background:var(--burn)"></u></div><div class="row between tiny mt8"><span class="en" style="--c:var(--eat)"><em></em>Eaten</span><span class="en" style="--c:var(--burn)"><em></em>The line is what you burn</span></div>`; })()}
     <div class="sub mt12">${note}</div><div class="tiny mt4">${sub}</div></button>`;
 }
 function replenishCard(k) {
@@ -105,10 +104,10 @@ function limitRow(s) {
 function mealCard(k, m) {
   const list = (D.days[k] ? D.days[k].e : []).filter(e => e.meal === m[0]), t = sumEntries(list);
   const pct = S.goal.mealPct && S.goal.mealPct[m[0]] ? Math.round(Calc.target(k).kcal * S.goal.mealPct[m[0]] / 100) : null;
-  const subl = list.length ? `${fmt(t.k)}${pct ? ' / ' + fmt(pct) : ''} kcal` : (pct ? 'aim ' + fmt(pct) + ' kcal' : '');
-  return `<div class="list meal"><div class="mealhead"><span class="ico">${MEAL_EMO[m[0]] || gi('plate')}</span><div class="grow"><span class="h2">${m[1]}</span>${subl ? `<div class="tiny num ell">${subl}</div>` : ''}</div>${list.length ? `<button class="dots" data-act="meal-menu" data-meal="${m[0]}" aria-label="More for ${m[1]}"><i></i><i></i><i></i></button>` : ''}<button class="pillbtn" data-act="add" data-meal="${m[0]}">Add</button></div>
-    ${list.map(e => { const et = entryTotals(e); return `<div class="sw"><button class="sw-del" data-act="entry-rm" data-id="${e.id}" tabindex="-1" aria-label="Remove ${esc(e.n)}">Remove</button><button class="item" data-act="entry" data-id="${e.id}"><div class="grow"><div class="nm ell">${esc(e.n)}</div><div class="ds ell">${esc(portionText(e))}${e.b ? ' · ' + esc(e.b) : ''}</div></div><span class="kc">${fmt(et.k)}</span></button></div>`; }).join('')}
-    ${!list.length && hasMeal(addDays(k, -1), m[0]) ? `<button class="item again" data-act="copy-yday" data-meal="${m[0]}"><div class="grow"><div class="nm">Same as yesterday</div><div class="ds">Tap to log yesterday's ${m[1].toLowerCase()} again</div></div></button>` : ''}</div>`;
+  return `<div class="mealhead"><span class="ico lg warm">${MEAL_EMO[m[0]] || gi('plate')}</span><span class="h2">${m[1]}</span><span class="sub num">${list.length ? fmt(t.k) + (pct ? ' / ' + fmt(pct) : '') + ' kcal' : (pct ? 'aim ' + fmt(pct) + ' kcal' : '')}</span></div>
+    ${list.length ? `<div class="tiny num" style="margin:-4px 4px 10px 62px">Protein ${fmt(t.p)} g · ${S.goal.netCarbs ? 'Net carbs' : 'Carbs'} ${fmt(S.goal.netCarbs ? Math.max(0, t.c - t.fb) : t.c)} g · Fat ${fmt(t.f)} g</div>` : ''}
+    <div class="list">${list.map(e => { const et = entryTotals(e); return `<div class="sw"><button class="sw-del" data-act="entry-rm" data-id="${e.id}" tabindex="-1" aria-label="Remove ${esc(e.n)}">Remove</button><button class="item" data-act="entry" data-id="${e.id}"><span class="ico">${foodEmoji(e.n, e.grp)}</span><div class="grow"><div class="nm ell">${esc(e.n)}</div><div class="ds ell">${esc(portionText(e))}${e.b ? ' · ' + esc(e.b) : ''}</div></div><span class="kc">${fmt(et.k)}</span></button></div>`; }).join('')}
+    <div class="item" style="min-height:52px"><button class="grow row addrow" data-act="add" data-meal="${m[0]}"><span class="add">+</span>Add food</button>${list.length ? `<button class="link" data-act="meal-menu" data-meal="${m[0]}">More</button>` : (hasMeal(addDays(k, -1), m[0]) ? `<button class="link" data-act="copy-yday" data-meal="${m[0]}">Same as yesterday</button>` : '')}</div></div>`;
 }
 const hasMeal = (k, meal) => !!(D.days[k] && D.days[k].e.some(e => e.meal === meal));
 const portionText = e => { if (e.src === 'import') return 'Whole meal'; if (e.unit) { const base = typeof e.unit === 'string' ? e.unit : '1 serving'; return e.g === 100 ? base : rnd(e.g / 100, 2) + ' × ' + base; } const q = e.q && e.q !== 1 ? rnd(e.q, 2) + ' × ' : ''; return e.lab && !/^1 g$|^100 g$/.test(e.lab) ? `${q}${e.lab} · ${fmt(e.g)} g` : `${fmt(e.g)} g`; };
@@ -153,7 +152,7 @@ function addBody() {
   return `<div class="chips scroll">${MEALS.map(m => `<button class="chip acc ${ui.addMeal === m[0] ? 'on' : ''}" data-act="add-meal" data-meal="${m[0]}">${m[1]}</button>`).join('')}</div>
     <div class="search mt12">${I.search}<input id="q" class="input" placeholder="Search food: togue, adobo, egg…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-in="q" value="${esc(addState.q)}"></div>
     <div id="addx" class="${addState.q.trim() ? 'gone' : ''}"><div class="tiles mt12"><button class="tile" data-act="scan">${I.barcode}Barcode</button><button class="tile" data-act="photo">${I.camera}Photo</button><button class="tile" data-act="quick">${I.bolt}Quick add</button><button class="tile" data-act="food-new">${I.pen}Create</button></div>
-    <button class="btn soft mt12" data-act="say">Type or say several foods</button></div>
+    <button class="btn ghost mt12" data-act="say">Type or say several foods</button></div>
     <div class="seg mt16">${[['all', 'All'], ['mine', 'My foods'], ['meals', 'Meals'], ['recipes', 'Recipes']].map(t => `<button class="${addState.tab === t[0] ? 'on' : ''}" data-act="add-tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>
     <div id="results" class="mt12">${resultsHtml()}</div>`;
 }
@@ -634,7 +633,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (S.fast.on && S.fast.start && ui.tab === 'today' && !ui.sheets.length && document.visibilityState === 'visible' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) render(); }, 60000);
 
 (async function boot() {
-  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })); // the later scripts (tour, intro) must be in before boot uses them
+  if (typeof Intro === 'undefined' && document.readyState !== 'complete') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })); // the later scripts (tour, intro) must be in before boot uses them
   loadS(); await loadD(); render();
   // the intro film: once per person, in the installed app (or wherever the install guide is not showing)
   const film = Intro.want() && !Tour.wantInstall(); if (film) Intro.open();
